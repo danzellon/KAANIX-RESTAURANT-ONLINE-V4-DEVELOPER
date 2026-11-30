@@ -1,7 +1,8 @@
 {% extends 'base.html' %}{% block title %}Kitchen KDS · KAANIX Restaurant{% endblock %}{% block content %}
 <section class="kds-workspace" id="kds-live-root" data-view="{{ view }}" data-signature="{{ kds_signature }}" data-snapshot-url="{{ url_for('connected_kds_snapshot',view=view) }}">
  <div class="kds-heading"><div><p class="eyebrow">KITCHEN DISPLAY</p><h1>Kitchen KDS</h1><p>{{ 'Completed kitchen history.' if view=='completed' else 'Active kitchen work, ordered oldest first.' }}</p></div><nav class="kds-view-tabs" aria-label="Kitchen display view"><a class="{{ 'active' if view=='active' else '' }}" href="{{ url_for('connected_kds_page') }}">Active board</a><a class="{{ 'active' if view=='completed' else '' }}" href="{{ url_for('connected_kds_page',view='completed') }}">Completed history</a></nav></div>
+ {% from '_order_types.html' import order_types %}<div class="kds-type-tabs" id="kds-type-tabs" role="group" aria-label="Filter tickets by order type"><button type="button" class="active" data-type="" aria-pressed="true">All</button>{% for code,label in order_types %}<button type="button" data-type="{{ code }}" aria-pressed="false">{{ label }}</button>{% endfor %}</div>
  <div class="kds-live-toolbar" role="status" aria-live="polite"><span id="kds-live-indicator" class="kds-live-indicator online"><i aria-hidden="true"></i><span>Live · just updated</span></span>{% if view=='active' %}<button type="button" id="kds-sound-toggle" class="kds-sound-toggle" aria-pressed="false">{{ icon('volume-x') }}<span>Enable new-ticket sound</span></button>{% endif %}</div>
  <div id="kds-board-content">{% include 'connected_kds_board.html' %}</div>
 </section>
-{% endblock %}{% block scripts %}<script src="{{ url_for('static',filename='kds-live.js') }}" defer></script>{% endblock %}
+{% endblock %}{% block scripts %}<script src="{{ url_for('static',filename='kds-live.js',v=asset_version) }}" defer></script>{% endblock %}

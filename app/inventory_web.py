@@ -314,19 +314,33 @@ def register_inventory_routes(app, db, branch_ids, login_required):
             flash("Stock adjustment recorded in movement history.","success");return redirect(url_for("product_detail",row_id=row_id))
         except ValueError as exc:db().rollback();flash(str(exc),"error");return redirect(url_for("product_detail",row_id=row_id))
 
+    def create_category(raw):
+        name=str(raw or "").strip()[:120]
+        if not name:raise ValueError("Category name is required")
+        existing=db().scalar(select(InventoryCategory).where(InventoryCategory.company_id==g.web_user.company_id,
+            func.lower(InventoryCategory.name)==name.lower()))
+        if existing:raise ValueError("Category already exists" if existing.is_active else "Category already exists but is archived")
+        category=InventoryCategory(company_id=g.web_user.company_id,name=name,is_active=True,created_at_utc=now_utc(),updated_at_utc=now_utc())
+        db().add(category)
+        try:db().flush();audit("CATEGORY_CREATED",category,details={"name":name});db().commit()
+        except IntegrityError as exc:db().rollback();raise ValueError("Category already exists") from exc
+        return category
+
+    @app.post("/api/categories")
+    @write_required
+    def category_quick_create():
+        payload=request.get_json(silent=True)
+        try:category=create_category(payload.get("name") if isinstance(payload,dict) else "")
+        except ValueError as exc:return jsonify(error=str(exc)),422
+        return jsonify(id=category.id,name=category.name),201
+
     @app.route("/categories",methods=["GET","POST"])
     @login_required
     def categories_page():
         if request.method=="POST":
             if g.web_user.role not in WRITE_ROLES:abort(403)
-            name=request.form.get("name","").strip()[:120]
-            if not name:abort(422,"Category name is required")
-            if db().scalar(select(InventoryCategory.id).where(InventoryCategory.company_id==g.web_user.company_id,
-                    func.lower(InventoryCategory.name)==name.lower())):abort(422,"Category already exists")
-            category=InventoryCategory(company_id=g.web_user.company_id,name=name,is_active=True,created_at_utc=now_utc(),updated_at_utc=now_utc())
-            db().add(category)
-            try:db().flush();audit("CATEGORY_CREATED",category,details={"name":name});db().commit()
-            except IntegrityError:db().rollback();abort(422,"Category already exists")
+            try:create_category(request.form.get("name"))
+            except ValueError as exc:abort(422,str(exc))
             return redirect(url_for("categories_page"))
         filters=[InventoryCategory.company_id==g.web_user.company_id];query=request.args.get("q","").strip()[:120];status=request.args.get("status","")
         if query:filters.append(InventoryCategory.name.ilike("%"+query+"%"))

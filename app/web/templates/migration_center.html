@@ -6,8 +6,9 @@
   <div class="panel-head"><div><h2>New import</h2><p class="muted">Choose the data and branch, then upload a CSV or XLSX file.</p></div></div>
   <form method="post" enctype="multipart/form-data" class="migration-upload-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div class="migration-selectors"><label>Data type<select name="import_type" required>{% for key in schemas %}<option value="{{ key }}">{{ key|replace('_',' ')|title }}</option>{% endfor %}</select></label><label>Branch<select name="branch_id"><option value="">Use branch column</option>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label></div>
-    <div class="migration-file-row"><label class="migration-file">Import file <span class="muted">CSV or XLSX · maximum 10 MB</span><input type="file" name="file" accept=".csv,.xlsx" required></label><button class="primary migration-submit" type="submit">Upload and preview</button></div>
+    <div class="form-grid"><label>Data type<select name="import_type" required>{% for key in schemas %}<option value="{{ key }}">{{ key|replace('_',' ')|title }}</option>{% endfor %}</select></label><label>Branch<select name="branch_id"><option value="">Use branch column</option>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+    <label>Import file<input type="file" name="file" accept=".csv,.xlsx" required></label><button class="primary" type="submit">Upload and preview</button></div>
+    <p class="field-help">CSV or XLSX · maximum 10 MB</p>
   </form>
 </section>
 <section class="panel migration-templates-panel">

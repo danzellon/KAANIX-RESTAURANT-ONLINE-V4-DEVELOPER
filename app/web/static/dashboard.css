@@ -100,7 +100,7 @@ button,.action-button,.table-action{font-family:Poppins,ui-sans-serif,system-ui,
 button,.action-button,.table-action{font-weight:800}.action-button,.primary,.page-actions button,.filter-bar button{min-height:44px;border-radius:10px;color:#fff!important}.terminal-warning{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));border-radius:11px;background:color-mix(in srgb,var(--danger) 9%,var(--surface));color:var(--danger);font-weight:750}.terminal-warning[hidden]{display:none}.terminal-warning button{flex:none;min-height:42px;padding:8px 13px;border:0;border-radius:9px;background:var(--primary);color:#fff;font-weight:850}.split-cart-summary{display:grid;gap:5px;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}.split-cart-summary[hidden]{display:none}.split-cart-summary>div{display:flex;justify-content:space-between;gap:12px}.split-cart-summary span{min-width:0;overflow-wrap:anywhere}.split-cart-summary small{padding-top:5px;border-top:1px solid var(--line);color:var(--muted)}
 @media(max-width:600px){.terminal-warning{align-items:stretch;flex-direction:column}.terminal-warning button{width:100%}}
 .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:0 0 16px}.summary-grid article{min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}.summary-grid article span{display:block;color:var(--muted);font-size:12px}.summary-grid article strong{display:block;margin-top:5px;font-size:18px;overflow-wrap:anywhere}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}.settings-grid>.panel{padding:17px}.settings-grid>.panel h2{margin-bottom:8px}.settings-grid>.panel label{margin:8px 0}
-body:has(#record-refund) .inventory-form{max-width:1050px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;padding:20px}body:has(#record-refund) .inventory-form>label{margin:0}body:has(#record-refund) #load-source,body:has(#record-refund) #record-refund{align-self:end;min-height:46px}body:has(#record-refund) #source-summary,body:has(#record-refund) #refund-result{grid-column:1/-1}
+body:has(#record-refund) .inventory-form>label{margin:0}body:has(#record-refund) #load-source,body:has(#record-refund) #record-refund{align-self:end;min-height:46px}body:has(#record-refund) #source-summary,body:has(#record-refund) #refund-result{grid-column:1/-1}
 .op-form,.recipe-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px 12px}.op-form h2,.recipe-form h2,.op-form .result,.recipe-form .result,.recipe-form #ingredient-lines,.recipe-form>.panel-head{grid-column:1/-1}.op-form label,.recipe-form label{margin:6px 0}.op-form button[type="submit"],.recipe-form button[type="submit"]{align-self:end;min-height:44px}.ingredient-row{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:8px;align-items:end}.ingredient-row label{margin:4px 0}
 details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align-items:end;gap:8px 12px}details.panel>.form-grid label{margin:4px 0}details.panel>.form-grid button{min-height:44px}
 .product-image-preview{position:relative;display:grid;place-items:center;overflow:hidden}.product-image-preview img{display:block;width:100%;height:100%;object-fit:contain}.product-image-preview img[hidden],.product-image-preview div[hidden]{display:none}.product-image-preview div{display:grid;place-items:center;width:100%;height:100%;padding:16px;color:var(--muted);text-align:center;background:var(--surface-2)}
@@ -1197,6 +1197,17 @@ form label{align-content:start}
 @media(max-width:1050px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.analytics-kpis,.inventory-metrics{grid-template-columns:1fr 1fr}}
 
+/* POS product cards: height follows content so the price is never clipped */
+.pos-catalog>.product-grid{align-items:stretch;align-content:start}
+.pos-catalog .product-tile{aspect-ratio:auto;min-width:0;min-height:0;padding:10px;gap:4px}
+.pos-catalog .product-tile>*{flex-shrink:0;max-width:100%}
+.pos-catalog .product-icon,.pos-catalog .product-photo{height:104px;margin-bottom:4px}
+.pos-catalog .product-tile strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:0;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.pos-catalog .product-tile small{font-size:11px;line-height:1.4}
+.pos-catalog .product-foot{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;padding-top:6px}
+.pos-catalog .product-foot b{font-size:16px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos-catalog .product-foot em{max-width:100%;font-size:10.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+
 /* POS: catalog empty state, cart controls, order types, split payment */
 .product-grid>.empty-cart{grid-column:1/-1;align-self:center;justify-self:center;margin:auto;padding:60px 16px;text-align:center;color:var(--muted)}
 .cart-top-controls{gap:8px}
@@ -1220,13 +1231,15 @@ details.setup-panel[open]>summary .summary-chevron{transform:rotate(180deg)}
 .setup-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:14px;align-items:end}
 .setup-row--table{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(90px,.5fr) auto}
 .setup-row label,.delivery-admin .compact-form label{margin:0}
+/* Field widths follow their content; the first two columns line up across rows */
+.setup-row>label{--field-w:200px;gap:6px;font-size:13px;font-weight:500}
+.setup-row>label:has(select){--field-w:260px}
+.setup-row>label:has(input[type="number"]){--field-w:100px}
 .setup-row .app-button{white-space:nowrap}
 .delivery-admin .compact-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,180px) auto;gap:14px;align-items:end;max-width:760px}
 @media(max-width:900px){.setup-row,.setup-row--table,.delivery-admin .compact-form{grid-template-columns:1fr 1fr}.setup-row .app-button,.delivery-admin .compact-form .app-button{grid-column:1/-1}}
 
 /* Delivery order form */
-.delivery-order-form{gap:4px 16px}
-.delivery-order-form label{margin:0 0 14px;font-weight:500}
 .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:var(--space-2);padding-top:var(--space-4);border-top:1px solid var(--line)}
 
 /* Customizable selects (Chrome 135+): option highlight uses the primary colour, not system blue */
@@ -1243,12 +1256,8 @@ details.setup-panel[open]>summary .summary-chevron{transform:rotate(180deg)}
 option:checked{background:var(--primary) linear-gradient(0deg,var(--primary),var(--primary));color:#fff}
 
 /* Refund form */
-body:has(#record-refund) .inventory-form{gap:0 16px!important;padding:var(--space-6)!important}
-body:has(#record-refund) .inventory-form>label{margin:0 0 var(--space-4)!important}
-body:has(#record-refund) #load-source{grid-column:1/-1;justify-self:start;margin:0 0 var(--space-4)}
 body:has(#record-refund) #source-summary{grid-column:1/-1;display:grid;gap:4px;margin:0 0 var(--space-4)}
 body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-3)}
-body:has(#record-refund) #record-refund{grid-column:1/-1;justify-self:start;min-width:220px;margin:var(--space-2) 0 0!important}
 
 /* Categories (compact single-field forms) */
 .compact-form{align-items:end;gap:12px}
@@ -1300,7 +1309,6 @@ body:has(#record-refund) #record-refund{grid-column:1/-1;justify-self:start;min-
 @supports (appearance:base-select){select:not([multiple]):not([size])::picker-icon{content:"";width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat}}
 .recipe-form>.ops-subhead,.recipe-form>#ingredient-lines{margin-left:20px;margin-right:20px}
 @supports (appearance:base-select){select:not([multiple]):not([size]){display:inline-flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}select:not([multiple]):not([size])>button{display:contents}select:not([multiple]):not([size]) selectedcontent{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pagination-standard select{padding-top:0;padding-bottom:0}}
-.delivery-order-form{align-items:start!important}
 .delivery-order-form .full{grid-column:1/-1}
 
 /* --- Login: no header, dark primary gradient background ---------------- */
@@ -1336,7 +1344,16 @@ body:has(#record-refund) #record-refund{grid-column:1/-1;justify-self:start;min-
 .checkout-footer .complete-sale{min-height:46px;margin-top:4px;font-size:17px;border-radius:11px}
 .checkout-footer .checkout-error:empty{display:none}
 
+.kds-sound-toggle{border-color:#c91d37;background:#c91d37;color:#fff}
+.kds-sound-toggle:hover{background:#a9162d}
 .kds-sound-toggle[hidden]{display:none}
+
+/* Kitchen KDS: order type tabs */
+.kds-type-tabs{display:flex;align-self:flex-start;gap:4px;max-width:100%;padding:4px;margin-bottom:12px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.kds-type-tabs button{flex:none;min-height:40px;padding:6px 16px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:500 13px var(--font-ui);white-space:nowrap;cursor:pointer}
+.kds-type-tabs button:hover{background:var(--surface);color:var(--ink)}
+.kds-type-tabs button.active{background:var(--primary);color:#fff;font-weight:600}
+@media(max-width:760px){.kds-type-tabs button{min-height:44px}}
 
 /* --- POS: payment method popup ------------------------------------------- */
 .payment-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font-weight:700;cursor:pointer}
@@ -1405,3 +1422,108 @@ body:has(#record-refund) #record-refund{grid-column:1/-1;justify-self:start;min-
 .order-footer .dialog-actions{display:flex;margin-top:10px;padding-top:0;border-top:0}
 .order-footer .dialog-actions>button{flex:1;min-height:50px;font-size:15px}
 @media(max-width:560px){.order-dialog{padding:14px 14px 0}.order-dialog>.panel-head{top:-14px}.order-footer{margin-inline:-14px;padding:10px 14px max(12px,env(safe-area-inset-bottom))}.order-footer .dialog-actions{flex-direction:row}.order-type-options{gap:4px}.order-type-options button{min-height:62px;padding:6px 2px;font-size:11px}.order-type-tabs button{font-size:11.5px}.order-payment .payment-options{grid-template-columns:repeat(2,minmax(0,1fr))}.order-cash{grid-template-columns:1fr}}
+
+/* =====================================================================
+   Shared table headers and form layout (all screens)
+   One system for every page; change sizes here, not per screen.
+   - Field grid: equal columns that wrap (4 > 3 > 2 > 1), capped at --form-max
+   - Long text: two columns wide, starting on its own row
+   - Short forms: the button sits in the same row as the fields
+   - Long forms and dialogs: buttons bottom right in .form-actions/.dialog-actions
+   The POS checkout (.pos-shell) keeps its own large touch fields.
+   ===================================================================== */
+:root{--table-head-color:#000;--table-head-size:14.5px;--form-max:1080px;--form-gap:16px;--form-cols:1;--form-wide:1;--field-w:220px;--search-w:340px;--filter-w:210px;--date-w:160px}
+body[data-theme="dark"]{--table-head-color:#fff}
+@media(min-width:600px){:root{--form-cols:2;--form-wide:2}}
+@media(min-width:1000px){:root{--form-cols:3}}
+@media(min-width:1240px){:root{--form-cols:4}}
+
+/* Header labels only: background, padding and borders are unchanged */
+th,.purchase-line-head{color:var(--table-head-color);font-size:var(--table-head-size)}
+
+/* Field grid */
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form){display:grid!important;grid-template-columns:repeat(var(--form-cols),minmax(0,1fr))!important;align-items:start!important;gap:var(--form-gap)!important;max-width:var(--form-max)}
+.content:not(:has(.pos-shell)) .compact-form.panel{max-width:none;grid-template-columns:repeat(var(--form-cols),minmax(0,calc((var(--form-max) - 3*var(--form-gap))/4)))!important}
+.content:not(:has(.pos-shell)) .ops-fields{box-sizing:content-box;padding:18px 20px}
+/* Narrow containers use two columns */
+.content:not(:has(.pos-shell)) :is(.split,.settings-grid,.dialog-form,.dine-payment-panel){--form-cols:var(--form-wide)}
+@media(min-width:1000px){.content:not(:has(.pos-shell)) .delivery-order-form{--form-cols:3}}
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form)>:is(p,section,fieldset,.user-branches,.form-actions,.full-row:not(.check)){grid-column:1/-1}
+
+/* Labels and controls */
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form,.setup-row,.ingredient-row,.dine-item-grid)>label{display:grid;align-content:start;gap:6px;width:auto!important;min-width:0;margin:0!important;font-size:13px;font-weight:500}
+.content:not(:has(.pos-shell)) label>:is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.searchable-select){width:100%;min-width:0;max-width:none}
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form,.setup-row,.ingredient-row,.dine-item-grid,.inline-form) :is(input:not([type="checkbox"]):not([type="radio"]),select){height:var(--field-h);min-height:var(--field-h)!important}
+.content:not(:has(.pos-shell)) textarea{min-height:84px}
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields)>label:has(>textarea){grid-column:span var(--form-wide)}
+.content:not(:has(.pos-shell)) .form-grid>label:has(>textarea):not(label:has(>textarea)~label){grid-column:1/span var(--form-wide)}
+.content:not(:has(.pos-shell)) .dialog-form .form-grid>label:only-child{grid-column:1/-1}
+.content:not(:has(.pos-shell)) .form-grid>:is(.wide,label:has(.lookup-input)){grid-column:span var(--form-wide)}
+.content:not(:has(.pos-shell)) .form-grid+h2{margin-top:var(--space-6)}
+.content:not(:has(.pos-shell)) input[type="file"]{max-width:320px!important}
+.content input:placeholder-shown{text-overflow:ellipsis}
+/* Checkboxes form their own group below the fields */
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields)>label.check:not(label.check~label){grid-column-start:1}
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.compact-form)>label.check{align-self:end;align-content:center;grid-column-end:auto;min-height:var(--field-h)}
+
+/* Buttons inside a field row: same height and baseline as the fields */
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.setup-row,.ingredient-row,.dine-item-grid,.inline-form)>button{align-self:end;justify-self:start;width:auto;min-width:0;max-width:100%;height:var(--field-h);min-height:var(--field-h)!important;margin:0!important;white-space:nowrap}
+
+.content:not(:has(.pos-shell)) .ingredient-row>button{flex:none;width:var(--field-h);padding:0}
+
+/* Action bar for longer forms */
+.content:not(:has(.pos-shell)) .form-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;max-width:var(--form-max);margin:var(--space-5) 0 0;padding-top:var(--space-4);border-top:1px solid var(--line)}
+.content:not(:has(.pos-shell)) .form-actions>:is(button,.app-button){width:auto;min-width:0;max-width:none;height:var(--field-h);min-height:var(--field-h)!important;margin:0!important}
+.content:not(:has(.pos-shell)) .form-actions>p{flex:1 1 240px;margin:0}
+.content:not(:has(.pos-shell)) .table-panel>.form-actions{max-width:none;margin:0;padding:var(--space-4) var(--space-5);border-top:0}
+.content:not(:has(.pos-shell)) .user-access-form>.form-actions{margin:0;padding:0;border:0}
+.content:not(:has(.pos-shell)) .form-grid+.user-branches{max-width:var(--form-max);margin-top:var(--space-4)}
+.content:not(:has(.pos-shell)) .dialog-form .dialog-actions{margin-top:var(--space-5)}
+.content:not(:has(.pos-shell)) .form-grid+.flash:not([hidden]),.content:not(:has(.pos-shell)) .flash+.form-grid{margin-top:var(--form-gap)}
+.inventory-form{max-width:none!important}
+.content .ops-grid{grid-template-columns:1fr}
+
+/* Inline rows: related fields and their button, wrapping when needed */
+.content:not(:has(.pos-shell)) :is(.setup-row,.ingredient-row,.dine-item-grid,.inline-form){display:flex!important;flex-wrap:wrap;align-items:end!important;justify-content:flex-start!important;gap:var(--form-gap)!important;max-width:none}
+.content:not(:has(.pos-shell)) :is(.setup-row,.ingredient-row,.dine-item-grid)>label{flex:0 1 var(--field-w)}
+.content:not(:has(.pos-shell)) :is(.ingredient-row,.dine-item-grid)>label:has(.ingredient-product,#product){--field-w:340px}
+.content:not(:has(.pos-shell)) :is(.ingredient-row,.dine-item-grid)>label:has(.ingredient-qty,#qty){--field-w:120px}
+.content:not(:has(.pos-shell)) .dine-item-grid>label:has(#notes){--field-w:300px}
+.content:not(:has(.pos-shell)) .inline-form>input{width:min(100%,320px)}
+.content:not(:has(.pos-shell)) .inline-form>small{flex:1 0 100%}
+.content:not(:has(.pos-shell)) .dine-inline-assignment .form-grid{display:flex!important;flex-wrap:wrap;align-items:end!important}
+.content:not(:has(.pos-shell)) .dine-inline-assignment .form-grid>label{width:min(100%,240px)!important}
+
+/* Controls inside tables */
+.content:not(:has(.pos-shell)) td :is(input:not([type="checkbox"]):not([type="radio"]),select){width:180px;max-width:100%;height:var(--field-h);margin:0}
+.content:not(:has(.pos-shell)) td input[type="number"]{width:120px}
+
+.content td small:empty{display:none}
+.content .table-footer .label-actions :is(input,button){height:38px;min-height:38px!important}
+
+/* Filters: readable sizes that wrap onto a second row when needed */
+@media(min-width:761px){
+  :is(.filter-bar,.analytics-filters){flex-wrap:wrap;justify-content:flex-start}
+  :is(.filter-bar,.analytics-filters)>:is(input,select,.searchable-select){flex:0 1 var(--filter-w)!important;min-width:0;max-width:none}
+  :is(.filter-bar,.analytics-filters)>input[type="date"]{flex-basis:var(--date-w)!important}
+  .search-field{flex:0 1 var(--search-w);min-width:220px}
+  :is(.filter-bar,.analytics-filters)>:is(button,a,.filter-actions){flex:none;white-space:nowrap}
+}
+.content .search-field input{max-width:none}
+
+/* Dropdowns: long values never cover the arrow */
+@supports (appearance:base-select){
+  .content:not(:has(.pos-shell)) select:not([multiple]):not([size]):not(.pagination-standard select){position:relative;padding-left:10px;padding-right:26px}
+  .content:not(:has(.pos-shell)) select:not([multiple]):not([size]):not(.pagination-standard select)::picker-icon{position:absolute;inset-block:0;inset-inline-end:0;width:26px;height:100%;background-color:var(--surface)}
+}
+
+/* Data import headings no longer overlap their description */
+.content :is(.migration-upload-panel,.migration-templates-panel,.migration-history) .panel-head p{margin:4px 0 14px}
+.content .migration-upload-form .field-help{margin:10px 0 0}
+
+/* Purchase items stay in columns under their headings */
+@media(min-width:1101px){
+  .content .purchase-line-head,.content .purchase-line{grid-template-columns:minmax(140px,2.6fr) repeat(4,minmax(64px,1fr)) minmax(54px,.8fr) minmax(60px,.8fr) minmax(64px,.9fr) var(--field-h);align-items:start;max-width:var(--form-max)}
+  .content .purchase-line :is(input:not([type="checkbox"]),output,.remove-line){height:var(--field-h);min-height:var(--field-h)!important}
+  .content .purchase-line .remove-line{width:var(--field-h)}
+}
