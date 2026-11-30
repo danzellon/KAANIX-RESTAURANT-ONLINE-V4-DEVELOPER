@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POS Locked | KAANIX</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 10%,#243c63,#0b1325 75%);font-family:Poppins,Arial,sans-serif;color:#fff}
+.lock-card{width:min(420px,100%);padding:34px 30px;text-align:center;background:#141f35;border:1px solid #35435c;border-radius:18px;box-shadow:0 24px 70px #0006}
+.logo{width:64px;height:64px;margin:0 auto 15px;border-radius:16px;background:#d5213e;display:grid;place-items:center;font-size:35px;font-weight:900}
+.brand{font-size:12px;font-weight:800;letter-spacing:2px;color:#c5d0e4}
+h1{font-size:27px;margin:18px 0 8px}
+.subtitle{color:#aebbd0;font-size:14px;margin-bottom:24px}
+label{display:block;text-align:left;font-size:13px;color:#d9e3f3;margin-bottom:8px}
+input{width:100%;padding:14px;border:1px solid #465573;background:#0b1426;color:white;border-radius:10px;font-size:18px;outline:none}
+input:focus{border-color:#ef4761}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}
+.keypad button{padding:14px;background:#24334e;border:1px solid #3a4b68;color:white;border-radius:10px;font-size:20px;cursor:pointer}
+.keypad button:hover{background:#354968}
+.unlock{width:100%;padding:14px;border:0;border-radius:10px;background:#d5213e;color:white;font-weight:800;font-size:15px;cursor:pointer}
+.logout{margin-top:18px;border:0;background:transparent;color:#aebbd0;cursor:pointer}
+.note{display:block;color:#8190aa;font-size:11px;margin-top:20px;line-height:1.5}
+.error{background:#58252d;color:#ffd8df;padding:12px;border-radius:8px;margin-bottom:15px}
+</style>
+</head>
+<body>
+<main class="lock-card">
+<div class="logo">K</div>
+<div class="brand">KAANIX RESTAURANT POS</div>
+<h1>POS Locked</h1>
+<p class="subtitle">Locked by <strong>{{ current_user.display_name }}</strong></p>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="{{ url_for('pos_unlock') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="password">Account Password</label>
+<input id="password" type="password" name="password" autocomplete="current-password" required autofocus>
+<div class="keypad">
+{% for n in [1,2,3,4,5,6,7,8,9] %}
+<button type="button" onclick="addDigit('{{ n }}')">{{ n }}</button>
+{% endfor %}
+<button type="button" onclick="clearDigit()">⌫</button>
+<button type="button" onclick="addDigit('0')">0</button>
+<button type="button" onclick="clearAll()">C</button>
+</div>
+<button class="unlock" type="submit">Unlock POS</button>
+</form>
+<form method="post" action="{{ url_for('logout') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="logout" type="submit">Log out instead</button>
+</form>
+<small class="note">Your orders, cart and open cash session remain unchanged while this POS is locked.</small>
+</main>
+<script>
+const field=document.getElementById('password');
+function addDigit(n){field.value+=n;field.focus()}
+function clearDigit(){field.value=field.value.slice(0,-1);field.focus()}
+function clearAll(){field.value='';field.focus()}
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+/* =====================================================================
+   KAANIX RESTAURANT THEME - the ONE place theme colour tokens are defined.
+   Loaded BEFORE dashboard.css. Light / dark mode and the purple / blue /
+   green accents are all set here via body[data-theme] / body[data-accent].
+   To recolour the app, change the values here - do not add colour token
+   overrides to dashboard.css.
+   ===================================================================== */
+
+/* Base palette */
+:root{
+  --ink:#14231d;
+  --muted:#65736d;
+  --green:#13795b;
+  --lime:#dff4e8;
+  --paper:#f4f7f5;
+  --line:#dce5e0;
+  --white:#fff;
+  --danger:#b33a3a;
+}
+
+/* Light theme (default) */
+body{
+  --surface:#fff;
+  --surface-2:#f2effb;
+  --surface-hover:#ebe5fb;
+  --primary:#7756c8;
+  --primary-strong:#5f3ead;
+  --primary-soft:#eee8ff;
+  --success:#16845d;
+  --topbar:#21183b;
+  --topbar-text:#f8f6ff;
+  --shadow:0 8px 28px #30214d14;
+}
+
+/* Dark theme */
+body[data-theme="dark"]{
+  --ink:#f1edf9;
+  --muted:#aaa1bc;
+  --paper:#100d1b;
+  --line:#312944;
+  --white:#181326;
+  --surface:#181326;
+  --surface-2:#211a32;
+  --surface-hover:#2b2240;
+  --primary:#a78bfa;
+  --primary-strong:#c4b5fd;
+  --primary-soft:#302452;
+  --success:#49c993;
+  --green:#49c993;
+  --lime:#173c30;
+  --danger:#ff8585;
+  --topbar:#0d0a16;
+  --shadow:0 10px 34px #0005;
+}
+
+/* Accent: blue */
+body[data-accent="blue"]{
+  --primary:#3478dc;
+  --primary-strong:#2462bd;
+  --primary-soft:#e6efff;
+}
+body[data-theme="dark"][data-accent="blue"]{
+  --primary:#69a5ff;
+  --primary-strong:#9bc3ff;
+  --primary-soft:#182f54;
+}
+
+/* Accent: green */
+body[data-accent="green"]{
+  --primary:#17855f;
+  --primary-strong:#0d6848;
+  --primary-soft:#ddf5eb;
+}
+body[data-theme="dark"][data-accent="green"]{
+  --primary:#52d39d;
+  --primary-strong:#83e4bc;
+  --primary-soft:#173c30;
+}
+
+/* Restaurant product palette (v2.3) */
+body[data-product="restaurant"]{
+  --ink:#172033;
+  --muted:#526277;
+  --paper:#f4f7fb;
+  --line:#cbd5e1;
+  --white:#fff;
+  --surface:#fff;
+  --surface-2:#f8fafc;
+  --surface-hover:#edf3fb;
+  --primary:#c91d37;
+  --primary-strong:#a9162d;
+  --primary-soft:#fde8ec;
+  --success:#047857;
+  --green:#047857;
+  --lime:#e7f7ef;
+  --danger:#dc2626;
+  --warning:#b45309;
+  --topbar:#171d31;
+  --topbar-text:#f8fafc;
+  --shadow:0 4px 20px rgba(15,23,42,.10);
+  --selected-bg:#dbeafe;
+  --selected-border:#2563eb;
+}
+body[data-theme="dark"][data-product="restaurant"]{
+  --ink:#f1f5f9;
+  --muted:#94a3b8;
+  --paper:#0a0e1a;
+  --line:#2a3152;
+  --white:#1a1f35;
+  --surface:#1a1f35;
+  --surface-2:#111827;
+  --surface-hover:#1f2747;
+  --primary:#ef4761;
+  --primary-strong:#fb7185;
+  --primary-soft:#3a1d2a;
+  --success:#10b981;
+  --green:#10b981;
+  --lime:#173c30;
+  --danger:#ef4444;
+  --warning:#f59e0b;
+  --topbar:#171d31;
+  --shadow:0 4px 20px rgba(0,0,0,.28);
+  --selected-bg:#1e3a5f;
+  --selected-border:#60a5fa;
+}
+
+/* Restaurant accents (persisted Appearance choice) */
+body[data-product="restaurant"][data-accent="blue"]{
+  --primary:#2563eb;
+  --primary-strong:#1d4ed8;
+  --primary-soft:#dbeafe;
+  --selected-bg:#dbeafe;
+  --selected-border:#2563eb;
+}
+body[data-product="restaurant"][data-accent="green"]{
+  --primary:#15803d;
+  --primary-strong:#166534;
+  --primary-soft:#dcfce7;
+  --selected-bg:#dcfce7;
+  --selected-border:#15803d;
+}
+body[data-theme="dark"][data-product="restaurant"][data-accent="blue"]{
+  --primary:#60a5fa;
+  --primary-strong:#93c5fd;
+  --primary-soft:#172554;
+  --selected-bg:#1e3a5f;
+  --selected-border:#60a5fa;
+}
+body[data-theme="dark"][data-product="restaurant"][data-accent="green"]{
+  --primary:#4ade80;
+  --primary-strong:#86efac;
+  --primary-soft:#153d28;
+  --selected-bg:#164e2b;
+  --selected-border:#4ade80;
+}
+
+/* Restaurant UI refresh (2026-11) surface tokens */
+body[data-product="restaurant"]{
+  --paper:#f5f6fa;
+  --line:#e3e7ee;
+  --line-strong:#d3d9e3;
+  --muted:#5d6879;
+  --surface-2:#f8f9fc;
+  --surface-hover:#f1f3f8;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.05);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.12);
+  --ring:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent);
+}
+body[data-theme="dark"][data-product="restaurant"]{
+  --paper:#0b0f1c;
+  --line:#262d47;
+  --line-strong:#333b5a;
+  --muted:#94a3b8;
+  --surface-2:#141a2d;
+  --surface-hover:#202843;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 2px 10px rgba(0,0,0,.25);
+  --shadow-lg:0 14px 36px rgba(0,0,0,.45);
+}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}KAANIX Home · Restaurant POS{% endblock %}
+{% block content %}
+<section class="workspace-hero">
+  <span class="breadcrumb">KAANIX Restaurant / Home</span>
+  <h1>Welcome, {{ current_user.display_name }}</h1>
+  <p>Choose an operational workspace. Opening a workspace is navigation only; it does not change an order, session, payment, ticket or stock record.</p>
+</section>
+<section class="workspace-grid" aria-label="Restaurant workspaces">
+  {% if current_user.role in ('OWNER','ADMIN','MANAGER') and current_user.permission_preset not in ('ACCOUNTANT','READ_ONLY') %}
+  <a class="workspace-card" href="{{ url_for('pos_page') }}">
+    <span class="workspace-card-icon">{{ icon('monitor') }}</span>
+    <h2>POS</h2><p>Take orders, bill customers and manage the till</p><span class="workspace-go">Open workspace {{ icon('arrow-right') }}</span>
+  </a>
+  <a class="workspace-card" href="{{ url_for('dine_in_page') }}">
+    <span class="workspace-card-icon">{{ icon('utensils-crossed') }}</span>
+    <h2>Tables / Order Taking</h2><p>Manage tables, guests and dine-in orders</p><span class="workspace-go">Open workspace {{ icon('arrow-right') }}</span>
+  </a>
+  <a class="workspace-card" href="{{ url_for('connected_kds_page') }}">
+    <span class="workspace-card-icon">{{ icon('chef-hat') }}</span>
+    <h2>Kitchen KDS</h2><p>View and prepare kitchen orders</p><span class="workspace-go">Open workspace {{ icon('arrow-right') }}</span>
+  </a>
+  {% endif %}
+  {% if current_user.permission_preset != 'CASHIER' %}
+  <a class="workspace-card" href="{{ url_for('products_page') }}">
+    <span class="workspace-card-icon">{{ icon('package') }}</span>
+    <h2>Inventory</h2><p>Manage stock, recipes and purchasing</p><span class="workspace-go">Open workspace {{ icon('arrow-right') }}</span>
+  </a>
+  <a class="workspace-card" href="{{ url_for('business_dashboard') }}">
+    <span class="workspace-card-icon">{{ icon('chart-column') }}</span>
+    <h2>Management &amp; Reports</h2><p>Reports, customers, vendors and business controls</p><span class="workspace-go">Open workspace {{ icon('arrow-right') }}</span>
+  </a>
+  {% endif %}
+  {% if current_user.role in ('OWNER','ADMIN') and current_user.permission_preset != 'CASHIER' %}
+  <a class="workspace-card" href="{{ url_for('users_page') }}">
+    <span class="workspace-card-icon">{{ icon('shield-check') }}</span>
+    <h2>Team &amp; Access</h2><p>Manage staff, roles and access</p><span class="workspace-go">Open workspace {{ icon('arrow-right') }}</span>
+  </a>
+  {% endif %}
+</section>
+{% endblock %}

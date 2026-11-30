@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="{{ language|default('en') }}" dir="{{ 'rtl' if language|default('en') == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}KAANIX Restaurant POS Online{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}">
+  <link rel="preload" href="{{ url_for('static',filename='vendor/poppins/poppins-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static',filename='vendor/poppins/poppins-latin-600-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static',filename='theme.css',v=asset_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css',v=asset_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='sidebar.css',v=asset_version) }}">
+</head>
+<body data-theme="{{ current_user.theme_mode if current_user and current_user.theme_mode in ('light','dark') else 'light' }}" data-accent="{{ current_user.theme_accent if current_user and current_user.theme_accent in ('purple','blue','green') else 'purple' }}" data-product="restaurant" data-endpoint="{{ request.endpoint or '' }}">
+{% include '_icon_sprite.html' %}
+{% set ep = request.endpoint or '' %}
+{% block topbar %}<header class="topbar">
+  {% if current_user %}<button class="menu icon-button" type="button" aria-label="Open navigation" aria-expanded="false">{{ icon('menu') }}</button>{% endif %}
+  <a class="brand" href="{{ url_for('dashboard') }}" aria-label="KAANIX Home">{% if current_user and business_settings.logo_ext %}<img class="header-company-logo" src="{{ url_for('company_logo') }}" alt="Company logo">{% else %}<span class="brand-mark">K</span>{% endif %}<span class="brand-copy"><strong>KAANIX</strong><small>Restaurant POS</small></span></a>
+  {% if current_user and can('pos.view') %}<form class="topbar-lock-form" method="post" action="{{ url_for('pos_lock') }}" onsubmit="try{if(window.kaanixPosState)sessionStorage.setItem('kaanixPosLockedCart',JSON.stringify(window.kaanixPosState))}catch(e){}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}"><button type="submit" class="topbar-lock-control">{{ icon('lock') }}<span>Lock POS</span></button></form>{% endif %}
+  {% if current_user %}<div class="header-context header-account">
+    <button id="theme-toggle" class="theme-toggle icon-button" type="button" aria-label="Toggle dark or light theme" title="Toggle dark or light theme">{{ icon('moon','when-light') }}{{ icon('sun','when-dark') }}<span class="theme-label">{{ 'Light Mode' if current_user.theme_mode == 'dark' else 'Dark Mode' }}</span></button>
+    {% set initials = ((current_user.display_name or 'U').split()|map('first')|join)[:2]|upper %}
+    <div class="account"><span class="avatar" aria-hidden="true">{{ initials }}</span><span class="account-copy"><strong>{{ current_user.display_name }}</strong><small>{{ current_user.role }}</small></span></div>
+  </div>{% endif %}
+</header>{% endblock %}
+{% if current_user %}
+{% macro nav_link(endpoint_names, href, icon_name, label) -%}
+<a class="nav-direct {{ 'active' if ep in endpoint_names else '' }}" href="{{ href }}" title="{{ label }}">{{ icon(icon_name,'nav-icon') }}<span class="nav-label">{{ label }}</span></a>
+{%- endmacro %}
+{% macro nav_group(endpoint_names, icon_name, label, open_extra=False) -%}
+{% set is_open = (ep in endpoint_names) or open_extra %}
+<section class="nav-accordion {{ 'open' if is_open else '' }}"><button class="nav-parent" type="button" aria-expanded="{{ 'true' if is_open else 'false' }}" title="{{ label }}">{{ icon(icon_name,'nav-icon') }}<span class="nav-label">{{ label }}</span>{{ icon('chevron-right','nav-chevron') }}</button><div class="nav-children">{{ caller() }}</div></section>
+{%- endmacro %}
+{% set manager_nav = current_user.permission_preset!='CASHIER' and current_user.role not in ('CASHIER','WAITER','RIDER','KITCHEN') %}
+<aside class="sidebar" aria-label="Primary navigation">
+  <nav class="sidebar-nav">
+    <p class="nav-section">Workspace</p>
+    {{ nav_link(('dashboard',), url_for('dashboard'), 'house', 'KAANIX Home') }}
+    {% if current_user.permission_preset!='CASHIER' %}{{ nav_link(('business_dashboard',), url_for('business_dashboard'), 'layout-dashboard', 'Dashboard') }}{% endif %}
+    {% if can('pos.view') %}{{ nav_link(('pos_page',), url_for('pos_page'), 'monitor', 'Restaurant POS') }}{% endif %}
+    {% if can('dine.view') %}{{ nav_link(('dine_in_page','dine_order_page'), url_for('dine_in_page'), 'utensils-crossed', 'Tables / Order Taking') }}{% endif %}
+    {% if can('delivery.view') %}{{ nav_link(('delivery_page',), url_for('delivery_page'), 'bike', 'Delivery Orders') }}{% endif %}
+    {% if can('kds.view') %}{{ nav_link(('connected_kds_page',), url_for('connected_kds_page'), 'chef-hat', 'Kitchen KDS') }}{% endif %}
+    {% if manager_nav %}
+    <p class="nav-section">Management</p>
+    {% call nav_group(('sales_page','sale_detail','pos_session_page','connected_refund_page'), 'receipt', 'POS & Sales') %}<a class="{{ 'active' if ep in ('sales_page','sale_detail') else '' }}" href="{{ url_for('sales_page') }}">Sales History</a><a class="{{ 'active' if ep=='pos_session_page' else '' }}" href="{{ url_for('pos_session_page') }}">POS Sessions</a><a class="{{ 'active' if ep=='connected_refund_page' else '' }}" href="{{ url_for('connected_refund_page') }}">Financial Refund</a>{% endcall %}
+    {% call nav_group(('products_page','product_detail','product_form','stock_page','stock_history','restaurant_operations_page'), 'package', 'Inventory') %}<a class="{{ 'active' if ep in ('products_page','product_detail','product_form') else '' }}" href="{{ url_for('products_page') }}">All Items</a><a class="{{ 'active' if ep=='stock_page' else '' }}" href="{{ url_for('stock_page') }}">Warehouses &amp; Stock</a><a class="{{ 'active' if ep=='stock_history' else '' }}" href="{{ url_for('stock_history') }}">Stock History</a><a class="{{ 'active' if ep=='restaurant_operations_page' else '' }}" href="{{ url_for('restaurant_operations_page') }}">Transfers / Damage / Count</a>{% endcall %}
+    {% call nav_group(('restaurant_operations_page',), 'cooking-pot', 'Kitchen') %}<a href="{{ url_for('restaurant_operations_page') }}#recipes">Recipes / BOM</a><a href="{{ url_for('restaurant_operations_page') }}#production">Kitchen Production</a><a href="{{ url_for('restaurant_operations_page') }}#wastage">Wastage / Damage</a>{% endcall %}
+    {% call nav_group(('vendors_page','vendor_detail','purchases_page','purchase_detail'), 'truck', 'Purchases & Vendors') %}<a class="{{ 'active' if ep in ('purchases_page','purchase_detail') else '' }}" href="{{ url_for('purchases_page') }}">Purchase Bills</a><a class="{{ 'active' if ep in ('vendors_page','vendor_detail') else '' }}" href="{{ url_for('vendors_page') }}">Vendors</a>{% endcall %}
+    {% call nav_group(('customers_page','customer_detail','expenses_page'), 'users', 'Customers') %}<a class="{{ 'active' if ep in ('customers_page','customer_detail') else '' }}" href="{{ url_for('customers_page') }}">Customers / Udhar</a><a class="{{ 'active' if ep=='expenses_page' else '' }}" href="{{ url_for('expenses_page') }}">Expenses</a>{% endcall %}
+    {% call nav_group((), 'chart-column', 'Reports', 'report' in ep) %}<a class="{{ 'active' if ep=='reports_index' else '' }}" href="{{ url_for('reports_index') }}">Report Center</a><a class="{{ 'active' if ep=='sales_report' else '' }}" href="{{ url_for('sales_report') }}">Sales Report</a><a class="{{ 'active' if ep=='profit_report' else '' }}" href="{{ url_for('profit_report') }}">Profit Analysis</a><a class="{{ 'active' if ep=='stock_report' else '' }}" href="{{ url_for('stock_report') }}">Inventory Report</a>{% endcall %}
+    {% endif %}
+    <p class="nav-section">Preferences</p>
+    {{ nav_link(('appearance_page',), url_for('appearance_page'), 'sun-moon', 'Light / Dark Theme') }}
+    {% if current_user.role in ('OWNER','ADMIN') and current_user.permission_preset!='CASHIER' %}
+    {% call nav_group(('users_page','settings_index','branches_admin','activity_admin','system_info','migration_center'), 'settings', 'System') %}<a class="{{ 'active' if ep=='settings_index' else '' }}" href="{{ url_for('settings_index') }}">Settings</a><a class="{{ 'active' if ep=='users_page' else '' }}" href="{{ url_for('users_page') }}">Users</a><a class="{{ 'active' if ep=='branches_admin' else '' }}" href="{{ url_for('branches_admin') }}">Branches</a><a class="{{ 'active' if ep=='activity_admin' else '' }}" href="{{ url_for('activity_admin') }}">Activity Logs</a><a class="{{ 'active' if ep=='system_info' else '' }}" href="{{ url_for('system_info') }}">System Information</a><a class="{{ 'active' if ep=='migration_center' else '' }}" href="{{ url_for('migration_center') }}">Data Import</a>{% endcall %}
+    {% endif %}
+  </nav>
+  <div class="sidebar-user">
+    <span class="avatar" aria-hidden="true">{{ initials }}</span>
+    <div class="user-details"><strong>{{ current_user.display_name }}</strong><small>{{ current_user.role }}</small></div>
+    <form method="post" action="{{ url_for('logout') }}" onsubmit="if(window.kaanixOfflineLogout)window.kaanixOfflineLogout()"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="logout" title="Log out" aria-label="Log out">{{ icon('log-out') }}<span class="nav-label">Log out</span></button></form>
+  </div>
+</aside>
+<div class="nav-backdrop" aria-hidden="true"></div>
+{% endif %}
+<main class="{% if current_user %}content{% else %}login-shell{% endif %}">{% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}{% if current_user %}<footer class="app-footer">© KAANIX {{ generated_at.year }} · Powered by KAANIX</footer>{% endif %}</main>
+{% if current_user %}<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/pos-sw.js',{scope:'/'});</script>{% endif %}
+{% if current_user %}<script data-csrf="{{ csrf_token }}" data-save-appearance-url="{{ url_for('save_appearance') }}" data-language="{{ language|default('en') }}">(function(){
+var cfg=document.currentScript.dataset;window.kaanixCsrf=cfg.csrf;
+var body=document.body,menu=document.querySelector('.menu'),sidebarToggle=document.getElementById('sidebar-toggle'),nav=document.querySelector('.sidebar-nav'),backdrop=document.querySelector('.nav-backdrop');
+function setNavOpen(open){body.classList.toggle('nav-open',open);if(menu)menu.setAttribute('aria-expanded',String(open));}
+if(menu)menu.addEventListener('click',function(){setNavOpen(!body.classList.contains('nav-open'));});
+if(backdrop)backdrop.addEventListener('click',function(){setNavOpen(false);});
+document.addEventListener('keydown',function(event){if(event.key==='Escape'&&body.classList.contains('nav-open'))setNavOpen(false);});
+function setSidebar(collapsed){body.classList.toggle('sidebar-collapsed',collapsed);if(sidebarToggle){var label=collapsed?'Expand navigation':'Collapse navigation';sidebarToggle.setAttribute('aria-expanded',String(!collapsed));sidebarToggle.setAttribute('aria-label',label);sidebarToggle.title=label;}}
+setSidebar(false);localStorage.removeItem('kaanixRestaurantSidebarCollapsed');
+document.querySelectorAll('.nav-parent').forEach(function(button){button.addEventListener('click',function(){var group=button.closest('.nav-accordion');if(body.classList.contains('sidebar-collapsed')&&!body.classList.contains('nav-open')){setSidebar(false);localStorage.setItem('kaanixRestaurantSidebarCollapsed','0');group.classList.add('open');button.setAttribute('aria-expanded','true');return;}var open=group.classList.toggle('open');button.setAttribute('aria-expanded',String(open));});});
+function markHashNavigation(){var exact=location.pathname+location.hash,matched=null;document.querySelectorAll('.nav-children a').forEach(function(link){var target=new URL(link.href,location.href);if(target.pathname+target.hash===exact&&target.hash)matched=link;});if(matched){document.querySelectorAll('.nav-children a[href*="#"]').forEach(function(link){link.classList.remove('active')});matched.classList.add('active');var group=matched.closest('.nav-accordion');if(group){group.classList.add('open');group.querySelector('.nav-parent').setAttribute('aria-expanded','true')}}}
+markHashNavigation();window.addEventListener('hashchange',markHashNavigation);
+if(nav){var saved=sessionStorage.getItem('kaanixRestaurantSidebarScrollTop');if(saved)nav.scrollTop=Number(saved)||0;nav.addEventListener('scroll',function(){sessionStorage.setItem('kaanixRestaurantSidebarScrollTop',String(nav.scrollTop));},{passive:true});}
+var theme=document.getElementById('theme-toggle');
+if(theme)theme.addEventListener('click',function(){var mode=body.dataset.theme==='dark'?'light':'dark';body.dataset.theme=mode;var label=theme.querySelector('.theme-label');if(label)label.textContent=mode==='dark'?'Light Mode':'Dark Mode';fetch(cfg.saveAppearanceUrl,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':window.kaanixCsrf},body:JSON.stringify({theme_mode:mode,theme_accent:body.dataset.accent||'purple',language:cfg.language})});});
+window.kaanixOfflineLogout=function(){if(window.KaanixOffline&&window.KaanixOffline.logout)window.KaanixOffline.logout();};
+document.querySelectorAll('form.filter-bar,form.analytics-filters').forEach(function(form){form.setAttribute('autocomplete','off');var input=form.querySelector('input[name="q"]');if(!input)return;input.setAttribute('autocomplete','off');input.setAttribute('autocapitalize','none');input.setAttribute('spellcheck','false');input.setAttribute('data-form-type','other');});
+var imageInput=document.getElementById('product-image-input');if(imageInput){var hint=imageInput.closest('section').querySelector('small');if(hint)hint.textContent='PNG, JPG/JPEG or WebP · maximum 5 MiB. Images are validated and optimized automatically.';}
+})();</script>{% endif %}
+{% if current_user %}<script src="{{ url_for('static',filename='ui-controls.js',v=asset_version) }}"></script>{% endif %}<div id="page-scripts" class="page-scripts">{% block scripts %}{% endblock %}</div></body></html>

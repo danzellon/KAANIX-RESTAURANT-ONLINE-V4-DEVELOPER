@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Import Preview · KAANIX{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">DATA MIGRATION</p><h1>Preview {{ job.import_type|replace('_',' ')|title }}</h1><p>Import ID {{ job.public_id }} · {{ job.status }}</p></div><a href="{{ url_for('migration_center') }}">Import history</a></div>
+<section class="panel">
+ <div class="metrics"><article><strong>{{ job.total_count }}</strong><span>Rows</span></article><article><strong>{{ job.valid_count }}</strong><span>Ready</span></article><article><strong>{{ job.warning_count }}</strong><span>Skipped</span></article><article><strong>{{ job.error_count }}</strong><span>Rejected</span></article></div>
+ <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2>Column mapping</h2><div class="form-grid">{% for field in fields %}<label>{{ field|replace('_',' ')|title }}<select name="map_{{ field }}"><option value="">Not mapped</option>{% for h in headers %}<option value="{{ h }}" {{ 'selected' if job.mapping.get(field)==h }}>{{ h }}</option>{% endfor %}</select></label>{% endfor %}</div><button class="primary">Validate preview</button></form>
+ {% if job.status=='VALIDATED' %}<form method="post" action="{{ url_for('migration_apply',public_id=job.public_id) }}" class="confirm-import"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label><input type="checkbox" name="confirm_apply" value="yes" required> I confirm that these validated rows may be posted atomically to this company and selected branch.</label><button class="primary">Apply import</button></form>{% endif %}
+ {% if issues %}<h2>Row errors</h2><a href="{{ url_for('migration_errors',public_id=job.public_id) }}">Download error rows</a><div class="table-scroll"><table><tr><th>Row</th><th>Error</th></tr>{% for e in issues %}<tr><td>{{ e.row_number }}</td><td>{{ e.message }}</td></tr>{% endfor %}</table></div>{% endif %}
+</section>
+<section class="panel table-panel"><h2>First 20 source rows</h2><div class="table-scroll"><table><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for h in headers %}<td>{{ row.get(h,'') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

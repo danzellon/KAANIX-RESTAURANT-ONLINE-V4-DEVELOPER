@@ -1,0 +1,55 @@
+﻿param(
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
+    [string]$AdminPassword
+)
+
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$venvPython = Join-Path $projectRoot '.venv\Scripts\python.exe'
+$dataDirectory = Join-Path $projectRoot '.local-dev'
+$databasePath = Join-Path $dataDirectory 'kaanix-restaurant-v4-dev.db'
+
+if (-not (Test-Path $venvPython)) {
+    throw 'Existing Python environment not found.'
+}
+
+New-Item -ItemType Directory -Path $dataDirectory -Force | Out-Null
+
+$databaseUrlPath = $databasePath.Replace('\', '/')
+
+$env:KAANIX_CLOUD_DATABASE_URL = "sqlite:///$databaseUrlPath"
+$env:KAANIX_ENV = 'development'
+$env:KAANIX_BOOTSTRAP_COMPANY_GLOBAL_ID = '41ac186f-7ee7-4b26-982b-1bb305114f58'
+$env:KAANIX_COMPANY_NAME = 'KAANIX Restaurant V4 Development'
+$env:KAANIX_BOOTSTRAP_ADMIN_USERNAME = 'developer.owner'
+$env:KAANIX_BOOTSTRAP_ADMIN_EMAIL = 'developer.owner@local.test'
+$env:KAANIX_BOOTSTRAP_ADMIN_DISPLAY_NAME = 'Developer Owner'
+$env:KAANIX_BOOTSTRAP_ADMIN_PASSWORD = $AdminPassword
+$env:KAANIX_BRANCH_NAME = 'Local Development Branch'
+$env:KAANIX_BRANCH_CODE = 'DEV'
+
+Push-Location $projectRoot
+
+try {
+    Write-Host "===== DATABASE MIGRATION ====="
+    & $venvPython -m alembic upgrade head
+
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Database migration failed.'
+    }
+
+    Write-Host "===== CREATE ADMINISTRATOR ====="
+    & $venvPython -m flask --app 'app:create_app' bootstrap-admin
+
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Administrator bootstrap failed.'
+    }
+}
+finally {
+    Pop-Location
+    Remove-Item Env:KAANIX_BOOTSTRAP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+}
+
+Write-Host "===== LOCAL SETUP COMPLETE =====" -ForegroundColor Green
+Write-Host "Username: developer.owner"

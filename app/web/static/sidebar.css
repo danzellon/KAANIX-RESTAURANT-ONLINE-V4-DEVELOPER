@@ -1,0 +1,110 @@
+/* =====================================================================
+   KAANIX RESTAURANT SIDEBAR - all sidebar / navigation styling.
+   Loaded right AFTER dashboard.css, so rules here win over the older
+   phase layers in dashboard.css. Open/close, accordion and collapse
+   behaviour still comes from ui-controls.js. Make sidebar changes here -
+   do not add sidebar overrides to dashboard.css.
+   ===================================================================== */
+:root{--sidebar-w:264px;--sidebar-w-collapsed:76px}
+
+/* --- Sidebar ------------------------------------------------------------ */
+.sidebar{top:var(--topbar-h);width:var(--sidebar-w);padding:0;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);box-shadow:none;z-index:100}
+.sidebar-nav{flex:1 1 auto;display:block;padding:10px 0 16px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-gutter:stable}
+.sidebar .nav-section{margin:18px 22px 6px;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;opacity:.8}
+.sidebar .nav-section:first-child{margin-top:8px}
+.sidebar .nav-direct,.sidebar .nav-parent{position:relative;display:flex;align-items:center;gap:12px;width:calc(100% - 20px);min-height:40px;margin:2px 10px;padding:0 12px;border:0;border-radius:var(--radius);background:transparent;box-shadow:none;font:500 13.5px/1.2 var(--font-ui);letter-spacing:0;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer;transform:none!important;transition:background .15s,color .15s}
+body[data-theme] .sidebar .nav-direct:not(.active),body[data-theme] .sidebar .nav-parent{color:var(--ink)}
+.sidebar .nav-icon{width:19px;height:19px;color:var(--muted);transition:color .15s}
+.sidebar .nav-label{flex:1;min-width:0;margin:0;font:inherit;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar .nav-direct:hover,.sidebar .nav-parent:hover{background:var(--surface-hover)!important;color:var(--ink)}
+.sidebar .nav-direct:hover .nav-icon,.sidebar .nav-parent:hover .nav-icon{color:var(--ink)}
+body[data-theme] .sidebar .nav-direct.active{background:var(--primary-soft)!important;color:var(--primary-strong)!important;font-weight:600;text-shadow:none;box-shadow:none}
+.sidebar .nav-direct.active .nav-icon{color:var(--primary)}
+.sidebar .nav-direct.active:before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.sidebar .nav-chevron{width:16px;height:16px;margin-left:auto;color:var(--muted);transition:transform .2s ease}
+.nav-accordion{margin:0}
+.nav-accordion.open>.nav-parent .nav-chevron{transform:rotate(90deg)}
+.nav-accordion:has(.nav-children a.active)>.nav-parent .nav-icon{color:var(--primary)}
+.nav-accordion:has(.nav-children a.active)>.nav-parent{font-weight:600}
+.nav-accordion .nav-children{display:none;padding:0}
+.nav-accordion.open .nav-children{display:block;padding:2px 0 6px;animation:nav-reveal .18s ease}
+@keyframes nav-reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sidebar .nav-children a{position:relative;display:flex;align-items:center;min-height:34px;margin:1px 10px 1px 31px;padding:0 12px 0 18px;border-radius:var(--radius-sm);background:transparent;box-shadow:none;font:400 13px/1.2 var(--font-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+body[data-theme] .sidebar .nav-children a:not(.active){color:var(--muted)}
+.sidebar .nav-children a:before{content:"";position:absolute;left:0;top:-2px;bottom:-2px;width:1px;height:auto;border-radius:0;background:var(--line-strong);opacity:1}
+.sidebar .nav-children a:hover{background:var(--surface-hover)!important;color:var(--ink)!important}
+body[data-theme] .sidebar .nav-children a.active{background:var(--primary-soft)!important;color:var(--primary-strong)!important;font-weight:600;text-shadow:none;box-shadow:none}
+.sidebar .nav-children a.active:before{width:2px;background:var(--primary)}
+.sidebar-user{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.sidebar-user .user-details{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}
+.sidebar-user .user-details strong{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-user .user-details small{color:var(--muted);font-size:11px;letter-spacing:.04em}
+.sidebar-user form{margin:0;padding:0;background:transparent}
+.sidebar-user .logout{display:inline-flex;align-items:center;justify-content:center;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--muted);cursor:pointer}
+.sidebar-user .logout .nav-label{display:none}
+.sidebar-user .logout:hover{border-color:color-mix(in srgb,var(--danger) 40%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--surface));color:var(--danger)}
+.nav-backdrop{display:none}
+
+/* Dark sidebar (both themes): re-scope the palette so every rule above turns dark */
+body[data-theme] .sidebar{
+  --surface:#121726;
+  --surface-hover:#1e2540;
+  --ink:#e8ecf5;
+  --muted:#8f9ab3;
+  --line:#232a42;
+  --line-strong:#2e3654;
+  --primary-soft:color-mix(in srgb,var(--primary) 22%,#121726);
+  --primary-strong:#fff;
+  background:#121726;
+  border-right-color:#232a42;
+  color:var(--ink);
+}
+body[data-theme] .sidebar{--sidebar-active:#c91d37}
+body[data-theme] .sidebar .nav-direct.active,body[data-theme] .sidebar .nav-children a.active,body[data-theme].sidebar-collapsed .sidebar .nav-accordion:has(.nav-children a.active)>.nav-parent{background:var(--sidebar-active)!important;color:#fff!important;box-shadow:0 4px 12px color-mix(in srgb,var(--sidebar-active) 35%,transparent)}
+body[data-theme] .sidebar .nav-direct.active .nav-icon,body[data-theme].sidebar-collapsed .sidebar .nav-accordion:has(.nav-children a.active)>.nav-parent .nav-icon{color:#fff}
+body[data-theme] .sidebar .nav-direct.active:before{display:none}
+body[data-theme] .sidebar .nav-accordion:has(.nav-children a.active)>.nav-parent .nav-icon{color:#ff6b80}
+body[data-theme] .sidebar .sidebar-user .user-details strong{color:var(--ink)}
+
+/* User card + logout button */
+body[data-theme] .sidebar .sidebar-user{flex-wrap:wrap;gap:10px 12px;margin:0 10px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#171d31}
+.sidebar-user .user-details small{text-transform:capitalize}
+.sidebar-user form{flex:1 0 100%}
+body[data-theme] .sidebar .sidebar-user .logout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:38px;min-height:38px;padding:0 14px;border:1px solid color-mix(in srgb,#ef4761 35%,var(--line));border-radius:9px;background:color-mix(in srgb,#ef4761 10%,transparent);color:#ff8597;font:600 13px var(--font-ui);letter-spacing:.01em;box-shadow:none;transition:background .15s,color .15s,border-color .15s,transform .1s}
+.sidebar-user .logout .i,.sidebar-user .logout svg{width:17px;height:17px;flex:none;transition:transform .15s}
+body[data-theme] .sidebar .sidebar-user .logout .nav-label{display:inline;flex:0 1 auto}
+body[data-theme] .sidebar .sidebar-user .logout:hover{border-color:#c91d37;background:#c91d37;color:#fff}
+.sidebar-user .logout:hover svg{transform:translateX(2px)}
+.sidebar-user .logout:active{transform:scale(.98)}
+.sidebar-user .logout:focus-visible{outline:2px solid #ff8597;outline-offset:2px}
+/* Collapsed rail: compact icon-only button */
+body[data-theme].sidebar-collapsed .sidebar .sidebar-user{margin:0 8px 10px;padding:10px 0;justify-content:center}
+body[data-theme].sidebar-collapsed .sidebar .sidebar-user .logout{width:40px;margin:0 auto;padding:0}
+body[data-theme].sidebar-collapsed .sidebar .sidebar-user .logout .nav-label{display:none}
+
+/* Collapsed rail */
+.sidebar,.content{transition:width .2s ease,margin .2s ease}
+.sidebar-collapsed .sidebar{width:var(--sidebar-w-collapsed)}
+.sidebar-collapsed .content{margin-left:var(--sidebar-w-collapsed)}
+.sidebar-collapsed .sidebar .nav-label,.sidebar-collapsed .sidebar .nav-chevron,.sidebar-collapsed .sidebar-user .user-details,.sidebar-collapsed .sidebar .nav-children{display:none!important}
+.sidebar-collapsed .sidebar .nav-section{height:1px;margin:12px 18px;overflow:hidden;background:var(--line);color:transparent;opacity:1}
+.sidebar-collapsed .sidebar .nav-direct,.sidebar-collapsed .sidebar .nav-parent{justify-content:center;width:48px;margin:3px auto;padding:0}
+.sidebar-collapsed .sidebar .nav-direct.active:before{left:-14px}
+.sidebar-collapsed .nav-accordion:has(.nav-children a.active)>.nav-parent{background:var(--primary-soft)}
+.sidebar-collapsed .sidebar-user{flex-direction:column;padding:12px 0}
+.sidebar .sidebar-nav{display:block;gap:0}
+
+/* ---------- Mobile drawer ---------- */
+@media(max-width:760px){
+  .sidebar,.sidebar-collapsed .sidebar{top:var(--topbar-h);width:min(var(--sidebar-w),86vw);transform:translateX(-102%);transition:transform .22s ease;box-shadow:var(--shadow-lg)}
+  .nav-open .sidebar,.sidebar-collapsed.nav-open .sidebar{transform:none}
+  .sidebar-collapsed .sidebar .nav-label,.sidebar-collapsed .sidebar .nav-chevron{display:block!important}
+  .sidebar-collapsed .sidebar-user .user-details{display:flex!important}
+  .sidebar-collapsed .sidebar .nav-section{height:auto;margin:18px 22px 6px;background:none;color:var(--muted)}
+  .sidebar-collapsed .sidebar .nav-direct,.sidebar-collapsed .sidebar .nav-parent{justify-content:flex-start;width:calc(100% - 20px);margin:2px 10px;padding:0 12px}
+  .sidebar-collapsed .sidebar .nav-accordion.open .nav-children{display:block!important}
+  .sidebar-collapsed .sidebar-user{flex-direction:row;padding:12px 14px}
+  .nav-backdrop{position:fixed;inset:var(--topbar-h) 0 0 0;z-index:99;display:block;background:rgba(10,14,26,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+  .nav-open .nav-backdrop{opacity:1;pointer-events:auto}
+  .sidebar-collapsed .content{margin-left:0}
+}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Data Import · KAANIX{% endblock %}
+{% block content %}
+<header class="page-head"><div><p class="eyebrow">SYSTEM</p><h1>Data Import</h1><p>Preview and validate business data before anything is applied.</p></div></header>
+<section class="panel migration-upload-panel">
+  <div class="panel-head"><div><h2>New import</h2><p class="muted">Choose the data and branch, then upload a CSV or XLSX file.</p></div></div>
+  <form method="post" enctype="multipart/form-data" class="migration-upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="migration-selectors"><label>Data type<select name="import_type" required>{% for key in schemas %}<option value="{{ key }}">{{ key|replace('_',' ')|title }}</option>{% endfor %}</select></label><label>Branch<select name="branch_id"><option value="">Use branch column</option>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label></div>
+    <div class="migration-file-row"><label class="migration-file">Import file <span class="muted">CSV or XLSX · maximum 10 MB</span><input type="file" name="file" accept=".csv,.xlsx" required></label><button class="primary migration-submit" type="submit">Upload and preview</button></div>
+  </form>
+</section>
+<section class="panel migration-templates-panel">
+  <div class="panel-head"><div><h2>Import templates</h2><p class="muted">Download a prepared template for the type of data you want to import.</p></div></div>
+  <div class="migration-template-grid">{% for key in schemas %}<article class="migration-template-card"><strong>{{ key|replace('_',' ')|title }}</strong><div><a class="template-action" href="{{ url_for('migration_template',kind=key,fmt='csv') }}">CSV</a><a class="template-action" href="{{ url_for('migration_template',kind=key,fmt='xlsx') }}">XLSX</a></div></article>{% endfor %}</div>
+  <details class="migration-note"><summary>Import scope information</summary><p>Historical customer invoices and vendor bills are excluded because there is no authoritative document model for reconstructing them safely.</p></details>
+</section>
+<section class="panel table-panel migration-history">
+  <div class="panel-head"><div><h2>Import history</h2><p class="muted">Previous previews and confirmed imports.</p></div></div>
+  <div class="table-scroll"><table><thead><tr><th>Import ID</th><th>Type</th><th>File</th><th>Status</th><th class="number">Rows</th><th class="number">Applied</th><th class="number">Skipped</th><th class="number">Rejected</th></tr></thead><tbody>{% for j in jobs %}<tr><td><a href="{{ url_for('migration_preview',public_id=j.public_id) }}">{{ j.public_id }}</a></td><td>{{ j.import_type|replace('_',' ')|title }}</td><td>{{ j.source_name }}</td><td><span class="status">{{ j.status }}</span></td><td class="number">{{ j.total_count }}</td><td class="number">{{ j.applied_count }}</td><td class="number">{{ j.warning_count }}</td><td class="number">{{ j.error_count }}</td></tr>{% else %}<tr><td colspan="8" class="empty"><strong>No imports yet</strong><small>Uploaded files and validation results will appear here.</small></td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}
