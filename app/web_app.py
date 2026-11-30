@@ -22,7 +22,7 @@ from .models import (Branch, CloudLoginAttempt, CloudPaymentAllocation, CloudPos
                      FinancialLine, FinancialProjection, InventoryCategory, MasterProjection,
                      ProductBarcode, ReceivedEvent, SecurityAudit, StockMovement, VendorLedgerEntry, now_utc)
 from .cloud_pos import SaleValidationError, WRITE_ROLES, create_cloud_sale
-from .payment_methods import configured_methods
+from .payment_methods import configured_methods, pos_payment_options
 from .discounts import configured_discount_presets
 from .receipt_sharing import (normalize_pakistan_mobile, receipt_whatsapp_message,
                               refund_whatsapp_message, whatsapp_handoff_url)
@@ -351,7 +351,7 @@ def create_web_app(engine=None, environment=None, session_secret=None):
             Branch.id.in_(ids),Branch.is_active.is_(True)).order_by(Branch.name)).all()
         settings=db().scalar(select(CompanySettings).where(CompanySettings.company_id==g.web_user.company_id))
         pos_settings=(settings.pos if settings else {}) or {}
-        return render_template("pos.html", branches=branches,payment_methods=[m for m in configured_methods(pos_settings) if m["enabled"]],discount_presets=configured_discount_presets(pos_settings))
+        return render_template("pos.html", branches=branches,payment_methods=[m for m in configured_methods(pos_settings) if m["enabled"]],payment_options=pos_payment_options(pos_settings),discount_presets=configured_discount_presets(pos_settings))
 
     @app.get("/offline-pos-shell")
     def offline_pos_shell():

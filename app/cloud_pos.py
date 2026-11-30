@@ -19,7 +19,7 @@ from .document_numbers import next_document_number
 from .taxes import calculate_tax
 
 MONEY = Decimal("0.01")
-PAYMENTS = {"CASH", "CARD", "CREDIT", "ONLINE", "CHEQUE", "LOAN"}
+PAYMENTS = {"CASH", "CARD", "BANK", "CREDIT", "ONLINE", "CHEQUE", "LOAN"}
 WRITE_ROLES = {"OWNER", "ADMIN", "MANAGER"}
 
 
@@ -205,13 +205,16 @@ def create_cloud_sale(session, user, allowed_branch_ids, payload):
     settings=session.scalar(select(CompanySettings).where(CompanySettings.company_id==user.company_id))
     tax_amount,grand_total,tax_config=calculate_tax(settings.pos if settings else {},net_before_tax,"WALK_IN",branch_id)
     payment = str(payload.get("payment_method") or "CASH").upper()
+    methods=configured_methods(settings.pos if settings else {})
     try:
-        allocations=validate_allocations(payload,configured_methods(settings.pos if settings else {}),grand_total)
+        allocations=validate_allocations(payload,methods,grand_total)
     except ValueError as exc:
         # Preserve historical single-method APIs while requiring configured methods
         # whenever the new allocation contract is explicitly used.
         if "payment_allocations" in payload: raise SaleValidationError(str(exc))
-        if payment not in PAYMENTS: raise SaleValidationError("Unsupported payment method")
+        # A configured BANK method must keep its availability and reference rules.
+        bank_configured=payment=="BANK" and any(m["code"]=="BANK" for m in methods)
+        if payment not in PAYMENTS or bank_configured: raise SaleValidationError(str(exc))
         allocations=[{"method":payment,"method_name":payment.title(),"category":"CASH" if payment=="CASH" else "LEGACY","amount":grand_total,"reference":str(payload.get("reference") or "")[:120]}]
     payment=allocations[0]["method"] if len(allocations)==1 else "SPLIT"
     cash_total=sum((row["amount"] for row in allocations if row["category"]=="CASH"),Decimal("0"))

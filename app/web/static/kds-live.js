@@ -20,6 +20,11 @@
     indicator.className = "kds-live-indicator " + state;
     indicatorText.textContent = message;
   }
+  function setSoundToggle(enabled) {
+    soundToggle.querySelector("span").textContent = enabled ? "New-ticket sound on" : "Enable new-ticket sound";
+    soundToggle.querySelector("use").setAttribute("href", enabled ? "#i-volume-2" : "#i-volume-x");
+    soundToggle.setAttribute("aria-pressed", String(enabled));
+  }
   function schedule(delay) {
     window.clearTimeout(timer);
     const retryDelay = document.hidden ? hiddenInterval : Math.min(30000, visibleInterval * Math.max(1, failures));
@@ -93,13 +98,13 @@
   if (soundToggle) soundToggle.addEventListener("click", async () => {
     if (audioContext) {
       await audioContext.close(); audioContext = null;
-      soundToggle.textContent = "Enable new-ticket sound"; soundToggle.setAttribute("aria-pressed", "false");
+      setSoundToggle(false);
       return;
     }
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) { soundToggle.hidden = true; return; }
     audioContext = new AudioContext(); await audioContext.resume();
-    soundToggle.textContent = "New-ticket sound on"; soundToggle.setAttribute("aria-pressed", "true");
+    setSoundToggle(true);
   });
   document.addEventListener("visibilitychange", () => schedule(document.hidden ? hiddenInterval : 250));
   window.addEventListener("online", () => schedule(100));

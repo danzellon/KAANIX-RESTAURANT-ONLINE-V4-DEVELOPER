@@ -21,6 +21,24 @@ def configured_methods(pos):
           "sort_order":int(raw.get("sort_order") or 0)})
     return sorted(out,key=lambda x:(x["sort_order"],x["name"].lower()))
 
+POS_OPTIONS=(("CASH","Cash"),("CARD","Card"),("BANK","Bank"),("CREDIT","Credit / Udhar"),("JAZZCASH","JazzCash"),("EASYPAISA","Easypaisa"))
+
+def pos_payment_options(pos):
+    """Choices for the POS payment popup, matching what checkout accepts.
+
+    Cash, Card and Credit use the single-method checkout contract. Wallets follow
+    Payment Methods settings, as does Bank once a BANK method is configured.
+    """
+    configured={m["code"]:m for m in configured_methods(pos)}
+    out=[]
+    for code,name in POS_OPTIONS:
+        method=configured.get(code)
+        managed=code in {"JAZZCASH","EASYPAISA"} or (code=="BANK" and method is not None)
+        available=not managed or bool(method and method["enabled"])
+        out.append({"code":code,"name":name,"available":available,
+          "reference_required":bool(managed and available and method["reference_required"])})
+    return out
+
 def configured_refund_methods(pos):
     """Enabled methods plus legacy refund choices retained for historical transactions."""
     rows=[m for m in configured_methods(pos) if m["enabled"] and m["code"]!="CUSTOMER_CREDIT"]
