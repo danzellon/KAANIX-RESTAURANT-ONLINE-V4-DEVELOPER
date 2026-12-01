@@ -126,7 +126,7 @@ details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align
 .printer-token code{display:block;padding:12px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere;font-size:.92rem;background:var(--surface-2)}
 .kds-ticket-actions{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:8px}.kds-ticket-actions .kds-action,.kds-ticket-actions .kds-print{width:100%;min-height:48px}.kds-print{font-size:12px}.kds-history-grid .kds-print{width:100%}
 .password-field{position:relative;display:block;width:100%}.password-field input{width:100%;padding-right:46px}.password-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-width:38px;min-height:38px;padding:4px;background:transparent;color:inherit;border:0}.permission-editor{display:grid;gap:14px}.permission-group h2{margin-top:0}.permission-list{display:grid}.permission-row{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}.permission-row small{display:block;color:var(--muted);margin-top:3px}.permission-row fieldset{display:flex;gap:12px;border:0;margin:0;padding:0}.permission-row fieldset label{display:flex;align-items:center;gap:5px;min-height:40px}.sticky-actions{position:sticky;bottom:8px;display:flex;justify-content:flex-end;padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:10px}@media(max-width:720px){.permission-row{grid-template-columns:1fr}.permission-row fieldset{flex-wrap:wrap}}
-.topbar-lock-form{margin:0 0 0 14px}.topbar-lock-control{min-height:40px;padding:8px 13px}.offline-status{margin-left:14px}.bill-controls #split-payment{margin-top:14px}.complete-sale{display:block;width:min(100%,340px);margin-inline:auto}.line-discount-controls{grid-column:1/-1;display:grid;grid-template-columns:minmax(110px,.45fr) minmax(100px,.55fr);gap:8px;padding:6px 0 2px}.line-discount-controls select,.line-discount-controls input{min-height:42px}.pos-lock-shell{min-height:70vh;display:grid;place-items:center}.pos-lock-card{width:min(440px,calc(100vw - 28px));text-align:center}.pos-lock-card .primary{width:100%;margin-top:14px}@media(max-width:720px){.topbar-lock-form{margin-left:6px}.topbar-lock-control{font-size:12px;padding:6px 8px}.offline-status{margin-left:6px}.discount-compact{flex-wrap:wrap}.line-discount-controls{grid-template-columns:1fr 1fr}}
+.topbar-lock-form{margin:0 0 0 14px}.topbar-lock-control{min-height:40px;padding:8px 13px}.offline-status{margin-left:14px}.bill-controls #split-payment{margin-top:14px}.complete-sale{display:block;width:min(100%,340px);margin-inline:auto}.pos-lock-shell{min-height:70vh;display:grid;place-items:center}.pos-lock-card{width:min(440px,calc(100vw - 28px));text-align:center}.pos-lock-card .primary{width:100%;margin-top:14px}@media(max-width:720px){.topbar-lock-form{margin-left:6px}.topbar-lock-control{font-size:12px;padding:6px 8px}.offline-status{margin-left:6px}.discount-compact{flex-wrap:wrap}}
 
 /* Restaurant-7: four matching POS cart controls */
 .cart-top-controls > button {
@@ -233,21 +233,6 @@ details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align
     height: 30px;
     border-radius: 7px;
     font-size: 19px;
-}
-
-/* Restaurant-7: compact line item discount fields */
-.cart-lines .line-discount-controls {
-    gap: 6px !important;
-    padding: 4px 0 !important;
-}
-
-.cart-lines .line-discount-controls select,
-.cart-lines .line-discount-controls input {
-    min-height: 30px !important;
-    height: 30px !important;
-    padding: 3px 8px !important;
-    font-size: 12px !important;
-    border-radius: 6px !important;
 }
 
 /* Compact Discount button */
@@ -1047,7 +1032,7 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .payment-reference[hidden]{display:none!important}
 
 /* --- POS: order popup (order type, details and payment on one screen) ---- */
-.order-type-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin:6px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.order-type-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;margin:6px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .order-type-tabs button{min-width:0;min-height:40px;padding:6px 2px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:500 12.5px var(--font-ui);cursor:pointer}
 .order-type-tabs button:hover{background:var(--surface);color:var(--ink)}
 .order-type-tabs button.active{background:var(--primary);color:#fff;font-weight:600}
@@ -1056,7 +1041,7 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .order-dialog>.panel-head{top:-20px}
 .order-dialog h2:focus{outline:none}
 .order-dialog h3{margin:0 0 8px;font-size:14px}
-.order-type-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.order-type-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .order-type-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:72px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
 .order-type-options button:hover,.order-type-options button:focus-visible{border-color:var(--primary)}
 .order-type-options button.active{border-color:var(--primary);background:var(--primary);color:#fff}

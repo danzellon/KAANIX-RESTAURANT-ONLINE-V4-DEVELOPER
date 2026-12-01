@@ -56,9 +56,9 @@ class FinalReleaseContractTests(unittest.TestCase):
         self.assertIn("quick-customer-email", pos)
         self.assertIn("Delivery charge", receipt)
         self.assertIn("Outstanding receivable", receipt)
-        for label in ("Dine-in", "Walk-in", "Takeaway", "Delivery"):
+        for label in ("Dine-in", "Walk-in", "Takeaway", "Pickup", "Delivery"):
             self.assertIn(label, pos)
-        self.assertNotIn("Pickup", pos)
+        self.assertNotIn("Line Item Discount", pos)
 
     def test_release_has_no_environment_secrets(self):
         for name in (".env", "*.db", "*.sqlite", "*.backup", "*.key", "*.pem"):
