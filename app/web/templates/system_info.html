@@ -3,5 +3,5 @@
 {% block content %}
 <div class="page-head"><div><p class="eyebrow">DATA / BACKUP INFORMATION</p><h1>System Information</h1><p>Safe diagnostics only; credentials and connection strings are never shown.</p></div></div>
 <section class="metrics"><article><span>Company</span><strong>{{ company.name }}</strong></article><article><span>Database</span><strong>{{ 'Up to date' if version else 'Needs attention' }}</strong><small>Technical revision details are kept in server diagnostics.</small></article>{% for label,value in counts.items() %}<article><span>{{ label|title }}</span><strong>{{ value }}</strong></article>{% endfor %}</section>
-<section class="panel"><h2>Backups</h2><p>View backup readiness, scheduled activity, and protection history.</p><a class="action-button" href="{{ url_for('backups_admin') }}">View Backup Status</a></section>
+<section class="panel"><h2>Backups</h2><p>View backup readiness, scheduled activity, and protection history.</p><a class="app-button app-button--secondary" href="{{ url_for('backups_admin') }}">View Backup Status</a></section>
 {% endblock %}

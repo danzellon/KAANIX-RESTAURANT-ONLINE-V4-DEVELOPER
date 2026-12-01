@@ -598,25 +598,6 @@ h1, h2, h3, h4 {
   color:#bd1732!important;
   font-size:19px!important;
 }
-#settle-order{
-  width:auto!important;
-  min-height:38px!important;
-  padding:9px 18px!important;
-  background:#168653!important;
-  color:#fff!important;
-  border:1px solid #168653!important;
-  border-radius:8px!important;
-  font-weight:600!important;
-}
-#open-split{
-  min-height:38px!important;
-  padding:9px 14px!important;
-  background:#fff!important;
-  border:1px solid #c91d37!important;
-  color:#c91d37!important;
-  border-radius:8px!important;
-  font-weight:600!important;
-}
 #open-discount{
   min-height:36px!important;
   padding:7px 13px!important;
@@ -648,18 +629,6 @@ h1, h2, h3, h4 {
     height:38px!important;
     min-height:38px!important;
     padding:7px 10px!important;
-}
-.dine-assignment-panel button {
-    width:auto!important;
-    min-width:140px!important;
-    height:38px!important;
-    min-height:38px!important;
-    padding:8px 14px!important;
-    background:#c91d37!important;
-    border:1px solid #c91d37!important;
-    border-radius:8px!important;
-    color:white!important;
-    font-weight:600!important;
 }
 
 /* Payment settlement */
@@ -708,8 +677,6 @@ h1, h2, h3, h4 {
     justify-content:center!important;
     vertical-align:middle!important;
     width:auto!important;
-    min-height:38px!important;
-    padding:8px 16px!important;
     margin-top:12px!important;
     margin-bottom:8px!important;
 }
@@ -1157,7 +1124,7 @@ form label{align-content:start}
 
 /* Default buttons: any button without a class gets a clean secondary style
    (zero-specificity :where so component rules such as POS keypads still win). */
-:where(.content,dialog,.offline-modal) :where(button:not([class])),.app-button--secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--field-h);padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:500 13.5px/1.2 var(--font-ui);cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:border-color .15s,color .15s,background .15s}
+:where(.content,dialog,.offline-modal) :where(button:not([class])),.app-button--secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--field-h);padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:600 13.5px/1.2 var(--font-ui);cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:border-color .15s,color .15s,background .15s}
 :where(.content,dialog,.offline-modal) :where(button:not([class])):hover,.app-button--secondary:hover{border-color:var(--primary);color:var(--primary-strong)}
 .app-button--secondary{background:var(--surface)!important;color:var(--ink)!important}
 .app-button--secondary:hover{color:var(--primary-strong)!important}
@@ -1169,7 +1136,7 @@ form label{align-content:start}
 .dialog-form .panel-head>button:hover,.offline-dialog .panel-head>button:hover,.dialog-close:hover{border-color:var(--line)!important;background:var(--surface-hover)!important;color:var(--ink)!important}
 .dialog-close .i{width:19px;height:19px}
 .dialog-actions{align-items:center;gap:10px;padding-top:var(--space-4);border-top:1px solid var(--line)}
-.dialog-actions>button:not(.primary):not([class*="app-button"]){display:inline-flex;align-items:center;justify-content:center;min-height:var(--field-h);padding:0 16px;border:1px solid var(--line-strong)!important;border-radius:var(--radius)!important;background:var(--surface)!important;color:var(--ink)!important;font:500 13.5px var(--font-ui);box-shadow:none!important;cursor:pointer}
+.dialog-actions>button:not(.primary):not([class*="app-button"]){display:inline-flex;align-items:center;justify-content:center;min-height:var(--field-h);padding:0 16px;border:1px solid var(--line-strong)!important;border-radius:var(--radius)!important;background:var(--surface)!important;color:var(--ink)!important;font:600 13.5px/1.2 var(--font-ui);box-shadow:none!important;cursor:pointer}
 .dialog-actions>button:not(.primary):not([class*="app-button"]):hover{border-color:var(--primary)!important;color:var(--primary-strong)!important}
 .dialog-form h2{font-size:18px}
 
@@ -1344,8 +1311,6 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .checkout-footer .complete-sale{min-height:46px;margin-top:4px;font-size:17px;border-radius:11px}
 .checkout-footer .checkout-error:empty{display:none}
 
-.kds-sound-toggle{border-color:#c91d37;background:#c91d37;color:#fff}
-.kds-sound-toggle:hover{background:#a9162d}
 .kds-sound-toggle[hidden]{display:none}
 
 /* Kitchen KDS: order type tabs */
@@ -1432,8 +1397,8 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
    - Long forms and dialogs: buttons bottom right in .form-actions/.dialog-actions
    The POS checkout (.pos-shell) keeps its own large touch fields.
    ===================================================================== */
-:root{--table-head-color:#000;--table-head-size:14.5px;--form-max:1080px;--form-gap:16px;--form-cols:1;--form-wide:1;--field-w:220px;--search-w:340px;--filter-w:210px;--date-w:160px}
-body[data-theme="dark"]{--table-head-color:#fff}
+:root{--table-head-color:#000;--table-head-size:14.5px;--field-label-color:#000;--field-label-size:15.5px;--form-max:1080px;--form-gap:16px;--form-cols:1;--form-wide:1;--field-w:220px;--search-w:340px;--filter-w:210px;--date-w:160px}
+body[data-theme="dark"]{--table-head-color:#fff;--field-label-color:#fff}
 @media(min-width:600px){:root{--form-cols:2;--form-wide:2}}
 @media(min-width:1000px){:root{--form-cols:3}}
 @media(min-width:1240px){:root{--form-cols:4}}
@@ -1451,7 +1416,9 @@ th,.purchase-line-head{color:var(--table-head-color);font-size:var(--table-head-
 .content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form)>:is(p,section,fieldset,.user-branches,.form-actions,.full-row:not(.check)){grid-column:1/-1}
 
 /* Labels and controls */
-.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form,.setup-row,.ingredient-row,.dine-item-grid)>label{display:grid;align-content:start;gap:6px;width:auto!important;min-width:0;margin:0!important;font-size:13px;font-weight:500}
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form,.setup-row,.ingredient-row,.dine-item-grid)>label{display:grid;align-content:start;gap:6px;width:auto!important;min-width:0;margin:0!important;font-weight:500}
+/* Field names: larger than the 14px field text and placeholders */
+.content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form,.setup-row,.ingredient-row,.dine-item-grid,.delivery-collect,.product-image-field,.dialog-form)>label,.content .purchase-line .mobile-field-label{color:var(--field-label-color);font-size:var(--field-label-size)}
 .content:not(:has(.pos-shell)) label>:is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.searchable-select){width:100%;min-width:0;max-width:none}
 .content:not(:has(.pos-shell)) :is(.form-grid,.ops-fields,.user-access-form,.compact-form,.delivery-order-form,.setup-row,.ingredient-row,.dine-item-grid,.inline-form) :is(input:not([type="checkbox"]):not([type="radio"]),select){height:var(--field-h);min-height:var(--field-h)!important}
 .content:not(:has(.pos-shell)) textarea{min-height:84px}
@@ -1527,3 +1494,37 @@ th,.purchase-line-head{color:var(--table-head-color);font-size:var(--table-head-
   .content .purchase-line :is(input:not([type="checkbox"]),output,.remove-line){height:var(--field-h);min-height:var(--field-h)!important}
   .content .purchase-line .remove-line{width:var(--field-h)}
 }
+
+/* =====================================================================
+   Shared buttons (all screens)
+   Change sizes and colours here, not per screen.
+   - Primary (filled): .action-button, .primary, .app-button--primary
+   - Secondary (outlined): .app-button--secondary, and buttons with no class
+   - Danger (soft red): .app-button--danger, for archive, cancel, reverse, remove
+   - Table rows use the compact size
+   The POS checkout, keypads and table/kitchen status colours stay separate.
+   ===================================================================== */
+:root{--btn-h:var(--field-h);--btn-px:16px;--btn-font:13.5px;--btn-sm-h:34px}
+@media(pointer:coarse){:root{--btn-sm-h:42px}}
+.content td{--btn-h:var(--btn-sm-h);--btn-px:12px;--btn-font:12.5px}
+/* Beside a field in a table row, match the field height */
+.content td form:has(input:not([type="hidden"])){--btn-h:var(--field-h)}
+.content .kds-ticket-actions,.content .kds-history-grid{--btn-h:48px}
+
+.content:not(:has(.pos-shell)) :is(.app-button,.table-action,.kds-action,.primary,.action-button,.app-button--primary,.filter-bar button,.analytics-filters button,.label-actions button,.kds-sound-toggle,.app-button--secondary,.template-action,.page-head button:not([class]),.page-head>a:not([class]),.page-actions>a:not([class]),td button:not([class]),td button.move,.filter-bar>a,.filter-bar .filter-actions a,.app-button--danger,.danger-ghost):not(.remove-line,.ingredient-remove),
+.dine-payment-panel #open-discount{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;height:auto!important;min-height:var(--btn-h)!important;padding:6px var(--btn-px)!important;border:1px solid transparent;border-radius:var(--radius)!important;font-family:var(--font-ui)!important;font-size:var(--btn-font)!important;font-weight:600!important;line-height:1.2!important;letter-spacing:.01em;text-align:center;text-decoration:none!important;text-shadow:none!important;cursor:pointer;transition:filter .15s,border-color .15s,color .15s,background .15s}
+
+.content:not(:has(.pos-shell)) :is(.primary,.action-button,.app-button--primary,.filter-bar button,.analytics-filters button,.label-actions button,.kds-sound-toggle,td button.primary){border-color:transparent!important;background:var(--primary)!important;color:#fff!important}
+.content:not(:has(.pos-shell)) :is(.table-action,.kds-action){background-origin:border-box}
+.content:not(:has(.pos-shell)) :is(.primary,.action-button,.app-button--primary,.filter-bar button,.analytics-filters button,.label-actions button,.kds-sound-toggle,.table-action,.kds-action):hover{filter:brightness(1.07)}
+
+.content:not(:has(.pos-shell)) :is(.app-button--secondary,.template-action,.page-head button:not([class]),.page-head>a:not([class]),.page-actions>a:not([class]),td button:not([class]),td button.move,.filter-bar>a,.filter-bar .filter-actions a),
+.dine-payment-panel #open-discount{border-color:var(--line-strong)!important;background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 1px 2px rgba(16,24,40,.05)!important}
+.content:not(:has(.pos-shell)) :is(.app-button--secondary,.template-action,.page-head button:not([class]),.page-head>a:not([class]),.page-actions>a:not([class]),td button:not([class]),td button.move,.filter-bar>a,.filter-bar .filter-actions a):hover,
+.dine-payment-panel #open-discount:hover{border-color:var(--primary)!important;color:var(--primary-strong)!important}
+
+.content:not(:has(.pos-shell)) :is(.app-button--danger,.danger-ghost,td button.app-button--danger){border-color:color-mix(in srgb,var(--danger) 35%,transparent)!important;background:color-mix(in srgb,var(--danger) 8%,var(--surface))!important;color:var(--danger)!important;box-shadow:none!important}
+.content:not(:has(.pos-shell)) :is(.app-button--danger,.danger-ghost,td button.app-button--danger):hover{border-color:var(--danger)!important;background:color-mix(in srgb,var(--danger) 14%,var(--surface))!important}
+
+.content :is(button,.app-button,.action-button,.page-head>a,.page-actions>a):focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 35%,transparent)!important;outline-offset:2px}
+.content:not(:has(.pos-shell)) button:disabled{cursor:not-allowed;opacity:.6;filter:none}
