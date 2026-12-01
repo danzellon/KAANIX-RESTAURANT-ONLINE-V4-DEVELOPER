@@ -1696,3 +1696,51 @@ body[data-embed] .dine-order-header{margin-bottom:var(--space-3)}
   .permission-save span{flex-basis:100%}
   .permission-save .app-button{flex:1}
 }
+
+/* --- Product import popup ------------------------------------------------- */
+.dialog-form.import-dialog{box-sizing:border-box;width:min(940px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.import-dialog h3{margin:0 0 6px;font-size:16px}
+.import-dialog h3:focus{outline:none}
+.import-hint{margin:0 0 var(--space-4);color:var(--muted);font-size:13px;line-height:1.5}
+.import-hint:empty{display:none}
+.import-steps{display:grid;grid-template-columns:repeat(4,1fr);margin:var(--space-4) 0 var(--space-5);padding:0;list-style:none}
+.import-steps li{position:relative;display:grid;justify-items:center;gap:6px;color:var(--muted);font-size:12.5px;font-weight:500;text-align:center}
+.import-steps li+li:before{content:"";position:absolute;top:15px;inset-inline:calc(-50% + 22px) calc(50% + 22px);height:2px;background:var(--line-strong)}
+.import-steps span{display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;border:2px solid var(--line-strong);border-radius:50%;background:var(--surface);font-weight:600}
+.import-steps :is(.is-current,.is-complete){color:var(--ink)}
+.import-steps :is(.is-current,.is-complete)+li:before{background:var(--line-strong)}
+.import-steps .is-complete+li:before{background:var(--success)}
+.import-steps .is-current span{border-color:var(--primary);background:var(--primary);color:#fff}
+.import-steps .is-complete span{border-color:var(--success);color:var(--success)}
+.import-steps .is-failed span{border-color:var(--danger);background:var(--surface);color:var(--danger)}
+.import-dialog .import-drop{position:relative;display:grid;place-items:center;align-content:center;gap:4px;min-height:130px;margin:var(--space-4) 0 0;padding:16px;border:2px dashed var(--line-strong);border-radius:var(--radius-lg);background:var(--surface-2);text-align:center;overflow-wrap:anywhere;cursor:pointer}
+.import-drop:hover,.import-drop:focus-within{border-color:var(--primary)}
+.import-dialog.is-dragging .import-drop{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.import-drop:has(:focus-visible){outline:3px solid color-mix(in srgb,var(--primary) 35%,transparent);outline-offset:2px}
+.import-drop strong{color:var(--ink);font-size:14px;font-weight:600}
+.import-drop small{color:var(--muted)}
+/* Outranks the 320px file input limit, so the whole box can be clicked */
+.content:not(:has(.pos-shell)) .import-dialog .import-drop input{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;margin:0;opacity:0;cursor:pointer}
+.import-state{display:grid;justify-items:center;padding:28px 0;text-align:center}
+.import-state .i{width:44px;height:44px;margin-bottom:14px;color:var(--primary)}
+.import-state .import-success{color:var(--success)}
+.import-spinner{animation:import-spin 1s linear infinite}
+@keyframes import-spin{to{transform:rotate(360deg)}}
+.import-errors{max-height:300px;margin:0 0 var(--space-3);padding:0;border:1px solid var(--line);border-radius:var(--radius);overflow:auto;list-style:none}
+.import-errors li{padding:10px 14px;font-size:13.5px;overflow-wrap:anywhere}
+.import-errors li+li{border-top:1px solid var(--line)}
+.import-errors b{margin-inline-end:8px;color:var(--danger)}
+.import-preview{max-height:320px;margin-bottom:var(--space-3);border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+.import-preview table{width:100%;min-width:840px;margin:0}
+.content .import-preview :is(th,td){padding:10px 12px!important;font-size:12.5px;letter-spacing:0}
+.content .import-preview th{white-space:nowrap}
+.import-preview thead th{position:sticky;top:0;z-index:1;background:var(--surface-2)}
+.import-dialog a.app-button{text-decoration:none}
+
+@media(max-width:560px){
+  .import-steps li{font-size:11.5px}
+  .import-errors,.import-preview{max-height:45dvh}
+  .import-dialog .dialog-actions{flex-direction:row}
+  .import-dialog .dialog-actions>*{flex:1 1 auto;padding:0 12px!important}
+}
+@media(prefers-reduced-motion:reduce){.import-spinner{animation-duration:4s}}

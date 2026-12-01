@@ -10,7 +10,7 @@ from datetime import datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from flask import Response, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Response, abort, flash, g, jsonify, make_response, redirect, render_template, request, send_file, url_for
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -486,11 +486,16 @@ def register_inventory_routes(app, db, branch_ids, login_required):
     @write_required
     def product_import():
         if request.method=="GET":return render_template("inventory_import.html",preview=None)
+        # The Products popup asks for JSON; the standalone page keeps its HTML responses.
+        as_json=request.accept_mimetypes.best=="application/json"
+        def reject(message):
+            if as_json:abort(make_response(jsonify(detail=message),422))
+            abort(422,message)
         upload=request.files.get("file")
-        if not upload:abort(422,"CSV file is required")
+        if not upload:reject("CSV file is required")
         try:text=upload.read().decode("utf-8-sig");rows=list(csv.DictReader(io.StringIO(text)))
-        except (UnicodeDecodeError,csv.Error):abort(422,"Invalid CSV file")
-        if not rows or len(rows)>5000:abort(422,"CSV must contain 1 to 5000 rows")
+        except (UnicodeDecodeError,csv.Error):reject("Invalid CSV file")
+        if not rows or len(rows)>5000:reject("CSV must contain 1 to 5000 rows")
         errors=[];validated=[];branches={b.name.lower():b for b in allowed_branches()}
         for number,row in enumerate(rows,2):
             try:
@@ -501,10 +506,14 @@ def register_inventory_routes(app, db, branch_ids, login_required):
                 validated.append({"name":name,"category":category_name(row.get("Category")),"barcode":barcode_available(row.get("Barcode")),
                     "purchase":_decimal(row.get("Purchase Price"),"purchase price"),"selling":_decimal(row.get("Selling Price"),"selling price"),
                     "opening":_quantity(row.get("Opening Stock"),"opening stock"),"low":_quantity(row.get("Low Stock Level"),"low stock level"),
-                    "branch_id":branch.id,"active":str(row.get("Active","true")).strip().lower() not in {"0","false","no"}})
+                    "branch_id":branch.id,"branch":branch.name,"active":str(row.get("Active","true")).strip().lower() not in {"0","false","no"}})
             except ValueError as exc:errors.append({"row":number,"error":str(exc)})
         duplicate_codes=[x["barcode"] for x in validated if x["barcode"]]
         if len(duplicate_codes)!=len(set(duplicate_codes)):errors.append({"row":"file","error":"Duplicate barcode appears within the import"})
+        if as_json and (errors or request.form.get("confirm")!="1"):
+            preview=[] if errors else [{"name":x["name"],"category":x["category"],"barcode":x["barcode"],"purchase":str(x["purchase"]),
+                "selling":str(x["selling"]),"opening":str(x["opening"]),"branch":x["branch"],"active":x["active"]} for x in validated[:50]]
+            return jsonify(count=len(rows),errors=errors,rows=preview),422 if errors else 200
         if errors:return render_template("inventory_import.html",preview={"errors":errors,"count":len(rows)}),422
         if request.form.get("confirm")!="1":return render_template("inventory_import.html",preview={"errors":[],"count":len(validated),"payload":json.dumps(rows)})
         # Confirmation re-uploads/revalidates the CSV so no browser-supplied calculated values are trusted.
@@ -515,8 +524,10 @@ def register_inventory_routes(app, db, branch_ids, login_required):
                 p=MasterProjection(company_id=g.web_user.company_id,branch_id=item["branch_id"],entity_type="PRODUCT",global_id=gid,name=item["name"],attributes=attrs,is_active=item["active"],updated_at_utc=now);db().add(p);db().flush();set_barcode(p,item["barcode"])
                 if item["opening"]:db().add(StockMovement(company_id=g.web_user.company_id,branch_id=item["branch_id"],event_id=str(uuid.uuid4()),product_global_id=gid,movement_type="OPENING_STOCK",quantity_delta=item["opening"],occurred_at_utc=now,metadata_json={"source":"CLOUD_IMPORT","user_id":g.web_user.id,"unit_cost":str(item["purchase"])}))
                 audit("PRODUCT_IMPORTED",p,item["branch_id"],{"opening_stock":str(item["opening"])})
-            db().commit();flash(f"Imported {len(validated)} products.","success");return redirect(url_for("products_page"))
-        except IntegrityError as exc:db().rollback();abort(422,"Import conflicts with existing product data")
+            db().commit()
+        except IntegrityError:db().rollback();reject("Import conflicts with existing product data")
+        if as_json:return jsonify(imported=len(validated))
+        flash(f"Imported {len(validated)} products.","success");return redirect(url_for("products_page"))
 
     @app.post("/products/barcode-labels")
     @login_required

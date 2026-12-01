@@ -1,6 +1,227 @@
 {% extends 'base.html' %}{% block title %}Products · KAANIX{% endblock %}{% block content %}
-<div class="page-head"><div><p class="eyebrow">OPERATIONAL INVENTORY</p><h1>Products</h1><p>Movement-derived branch stock and centrally managed product data.</p></div><div class="page-actions">{% if can_write %}<a class="action-button" href="{{ url_for('product_create') }}">+ Add Product</a><a href="{{ url_for('product_import') }}">Import</a>{% endif %}<a href="{{ url_for('product_export',q=request.args.get('q',''),category=request.args.get('category',''),branch_id=request.args.get('branch_id',''),stock_status=request.args.get('stock_status',''),active=request.args.get('active','active')) }}">Export filtered CSV</a><a href="{{ url_for('categories_page') }}">Categories</a></div></div>
+<div class="page-head"><div><p class="eyebrow">OPERATIONAL INVENTORY</p><h1>Products</h1><p>Movement-derived branch stock and centrally managed product data.</p></div><div class="page-actions">{% if can_write %}<a class="action-button" href="{{ url_for('product_create') }}">+ Add Product</a><a href="{{ url_for('product_import') }}" data-import-open aria-haspopup="dialog">Import</a>{% endif %}<a href="{{ url_for('product_export',q=request.args.get('q',''),category=request.args.get('category',''),branch_id=request.args.get('branch_id',''),stock_status=request.args.get('stock_status',''),active=request.args.get('active','active')) }}">Export filtered CSV</a><a href="{{ url_for('categories_page') }}">Categories</a></div></div>
 <section class="metrics inventory-metrics"><article><span>Active Products</span><strong>{{ summary.active }}</strong></article><article><span>Stock Units</span><strong>{{ summary.units }}</strong></article><article><span>Value at Current Cost</span><strong>{{ currency_symbol }} {{ money(summary.cost) }}</strong></article><article><span>Value at Current Retail</span><strong>{{ currency_symbol }} {{ money(summary.retail) }}</strong></article><article><span>Low Stock</span><strong>{{ summary.low }}</strong></article><article><span>Out of Stock</span><strong>{{ summary.out }}</strong></article></section>
 <form class="panel filter-bar" method="get"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Search product or barcode"><select name="category"><option value="">All categories</option>{% for c in categories %}<option {{ 'selected' if request.args.get('category')==c.name }}>{{ c.name }}</option>{% endfor %}</select><select name="branch_id"><option value="0">All permitted branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if selected_branch==b.id }}>{{ b.name }}</option>{% endfor %}</select><select name="stock_status"><option value="">All stock</option><option value="low" {{ 'selected' if request.args.get('stock_status')=='low' }}>Low stock</option><option value="out" {{ 'selected' if request.args.get('stock_status')=='out' }}>Out of stock</option></select><select name="active"><option value="active">Active</option><option value="archived" {{ 'selected' if request.args.get('active')=='archived' }}>Archived</option><option value="all" {{ 'selected' if request.args.get('active')=='all' }}>All</option></select><button>Filter</button></form>
 <form method="post" action="{{ url_for('barcode_labels') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><section class="panel table-panel"><table><thead><tr><th>Print</th><th>Product</th><th>Barcode</th><th>Category</th><th>Purchase</th><th>Selling</th><th>Stock</th><th>Low Level</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for product,stock in result.rows %}{% set a=product.attributes or {} %}<tr><td><input class="row-check" type="checkbox" name="product_id" value="{{ product.id }}" {{ 'disabled' if not a.get('barcode') }}></td><td><a href="{{ url_for('product_detail',row_id=product.id) }}"><b>{{ product.name }}</b></a></td><td>{{ a.get('barcode','—') }}</td><td>{{ a.get('category','General') }}</td><td>{{ currency_symbol }} {{ money(a.get('purchase_price',0)) }}</td><td><b>{{ currency_symbol }} {{ money(a.get('selling_price',0)) }}</b></td><td><b>Stock: {{ quantity(stock) }}</b></td><td>{{ quantity(a.get('low_stock_level',0)) }}</td><td><span class="status">{{ 'ACTIVE' if product.is_active else 'ARCHIVED' }}</span></td><td><a href="{{ url_for('product_edit',row_id=product.id) }}">Edit</a></td></tr>{% else %}<tr><td colspan="10" class="empty">No products match these filters.</td></tr>{% endfor %}</tbody></table><div class="table-footer">{% include '_pagination.html' %}<div class="label-actions"><label>Labels each <input type="number" name="quantity" min="1" max="100" value="1"></label><button>Print selected labels</button></div></div></section></form>
-{% endblock %}
+{% if can_write %}<dialog id="import-dialog" class="dialog-form import-dialog" aria-labelledby="import-title" data-url="{{ url_for('product_import') }}" data-csrf="{{ csrf_token }}" data-currency="{{ currency_symbol }}">
+<div class="panel-head"><h2 id="import-title">Import products</h2><button type="button" class="dialog-close" data-close-dialog="import-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<ol class="import-steps">{% for label in ('Choose file','Review','Import','Done') %}<li data-import-step="{{ loop.index }}"><span>{{ loop.index }}</span>{{ label }}</li>{% endfor %}</ol>
+
+<form data-import-view="file" novalidate>
+<h3 tabindex="-1">Choose your CSV file</h3>
+<p class="import-hint">Start with the template, then add one product per row. Each category and branch must already exist. Every row is added as a new product; existing products are not updated.</p>
+<a class="app-button app-button--secondary" href="{{ url_for('product_import_template') }}" download>Download template</a>
+<label class="import-drop"><input type="file" name="file" accept=".csv,text/csv" aria-label="CSV file" aria-describedby="import-error"><strong data-import-file>Choose a file or drop it here</strong><small data-import-size></small></label>
+<p class="checkout-error" id="import-error" data-import-error role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="import-dialog">Cancel</button><button type="submit" class="app-button app-button--primary" data-import-check>Check file</button></div>
+</form>
+
+<section class="import-state" data-import-view="checking" hidden>{{ icon('loader-circle','import-spinner') }}<h3 tabindex="-1">Checking your file…</h3><p class="import-hint">Nothing has been imported yet.</p></section>
+
+<section data-import-view="errors" hidden>
+<h3 tabindex="-1" data-import-error-title></h3>
+<p class="import-hint">Nothing was imported. Correct your file, save it, then choose it again.</p>
+<ul class="import-errors" data-import-errors tabindex="0" aria-label="Problems found"></ul>
+<p class="import-hint" data-import-error-more></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="import-dialog">Cancel</button><button type="button" class="app-button app-button--primary" data-import-back>Choose file again</button></div>
+</section>
+
+<section data-import-view="review" hidden>
+<h3 tabindex="-1" data-import-review-title></h3>
+<p class="import-hint">Check the details below. Nothing is saved until you import.</p>
+<div class="import-preview" tabindex="0" role="region" aria-label="Products to import"><table><thead><tr><th>Product</th><th>Category</th><th>Barcode</th><th>Purchase</th><th>Selling</th><th>Opening stock</th><th>Branch</th><th>Status</th></tr></thead><tbody data-import-rows></tbody></table></div>
+<p class="import-hint" data-import-review-more></p>
+<p class="checkout-error" data-import-save-error role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-import-back>Choose another file</button><button type="button" class="app-button app-button--primary" data-import-confirm></button></div>
+</section>
+
+<section class="import-state" data-import-view="importing" hidden>{{ icon('loader-circle','import-spinner') }}<h3 tabindex="-1" data-import-progress></h3><p class="import-hint">Keep this page open until the import finishes.</p></section>
+
+<section data-import-view="unknown" hidden>
+<h3 tabindex="-1">We couldn’t confirm the import</h3>
+<p class="import-hint">The connection was lost or the server had a problem, so the products may or may not have been added. Check the product list before you try again, or you could add them twice.</p>
+<div class="dialog-actions"><a class="app-button app-button--primary" href="{{ url_for('products_page') }}">Check product list</a></div>
+</section>
+
+<section data-import-view="done" hidden>
+<div class="import-state">{{ icon('shield-check','import-success') }}<h3 tabindex="-1" data-import-done></h3><p class="import-hint">Any opening stock has been added to Stock History.</p></div>
+<div class="dialog-actions"><a class="app-button app-button--primary" href="{{ url_for('products_page') }}">View products</a></div>
+</section>
+</dialog>{% endif %}
+{% endblock %}{% block scripts %}{% if can_write %}<script>
+(function(){
+'use strict';
+// Live search replaces the popup and runs this script again, so everything is
+// handled from the document and set up only once.
+if(window.kaanixImportReady)return;
+window.kaanixImportReady=true;
+const MAX_FILE=2*1024*1024-8192; // the server accepts 2 MB, including the form around the file
+const STEPS={file:1,checking:2,errors:2,review:2,importing:3,unknown:3,done:4};
+let view='file',upload=null,count=0;
+
+const popup=()=>document.getElementById('import-dialog');
+const part=name=>popup().querySelector('[data-import-'+name+']');
+const write=(name,text)=>{part(name).textContent=text};
+const products=total=>total+(total===1?' product':' products');
+const busy=()=>view==='checking'||view==='importing';
+
+function show(next){
+  view=next;
+  const dialog=popup(),current=STEPS[next],failed=next==='errors'||next==='unknown';
+  dialog.querySelectorAll('[data-import-view]').forEach(section=>{section.hidden=section.dataset.importView!==next});
+  dialog.querySelectorAll('[data-import-step]').forEach(item=>{
+    const step=Number(item.dataset.importStep),active=step===current;
+    item.classList.toggle('is-complete',current>step||next==='done');
+    item.classList.toggle('is-current',active&&next!=='done');
+    item.classList.toggle('is-failed',active&&failed);
+    if(active)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');
+  });
+  // If the popup was closed while waiting, bring it back with the result
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+  dialog.querySelector('[data-import-view="'+next+'"] h3').focus();
+}
+function showFile(){
+  const file=popup().querySelector('input[type="file"]').files[0];
+  write('file',file?file.name:'Choose a file or drop it here');
+  write('size',file?Math.max(1,Math.round(file.size/1024))+' KB':'');
+  part('check').disabled=!file;
+}
+function start(message){
+  upload=null;count=0;
+  popup().querySelector('form').reset();showFile();write('error',message||'');
+  show('file');
+}
+
+async function send(confirmed){
+  const data=new FormData();
+  data.append('csrf_token',popup().dataset.csrf);
+  data.append('file',upload,'products.csv');
+  if(confirmed)data.append('confirm','1');
+  const response=await fetch(popup().dataset.url,{method:'POST',body:data,headers:{Accept:'application/json'},redirect:'manual',credentials:'same-origin'});
+  let result={};
+  try{result=await response.json()}catch(error){/* not JSON: handled using the response code */}
+  return {response,result};
+}
+function problem(response,result){
+  if(response.type==='opaqueredirect'||response.status===400)return 'Your session has expired or is locked. Refresh the page and sign in again.';
+  if(response.status===403)return 'You do not have permission to import products.';
+  if(response.status===413)return 'This file is too large. The maximum size is 2 MB.';
+  return result.detail||'Could not check the file. Try again.';
+}
+
+/* ---- Review ---- */
+function showErrors(errors){
+  const list=part('errors');list.replaceChildren();
+  write('error-title',errors.length===1?'1 problem to fix':errors.length+' problems to fix');
+  errors.slice(0,100).forEach(error=>{
+    const item=document.createElement('li'),row=document.createElement('b');
+    row.textContent=error.row==='file'?'Whole file':'Row '+error.row;
+    item.append(row,' '+error.error);list.append(item);
+  });
+  write('error-more',errors.length>100?'Showing the first 100 problems.':'');
+  show('errors');
+}
+function showReview(result){
+  const body=part('rows'),currency=popup().dataset.currency;
+  const money=value=>currency+' '+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  count=result.count;body.replaceChildren();
+  result.rows.forEach(row=>{
+    const line=body.insertRow();
+    [row.name,row.category,row.barcode||'—',money(row.purchase),money(row.selling),row.opening,row.branch,row.active?'Active':'Archived'].forEach(value=>{line.insertCell().textContent=value});
+  });
+  write('review-title',products(count)+' ready to import');
+  write('review-more',count>result.rows.length?'Showing the first '+result.rows.length+' of '+count+'. All '+count+' rows passed the checks.':'');
+  write('save-error','');write('confirm','Import '+products(count));
+  show('review');
+}
+function fileProblem(file){
+  if(!file)return 'Choose a CSV file first.';
+  if(!/\.csv$/i.test(file.name))return 'This is not a CSV file. If it is a spreadsheet, save it as CSV and try again.';
+  if(file.size>MAX_FILE)return 'This file is too large. The maximum size is 2 MB.';
+  return '';
+}
+async function check(file){
+  const invalid=fileProblem(file);
+  if(invalid){write('error',invalid);return}
+  write('error','');show('checking');
+  // Keep a copy, so the rows reviewed are exactly the rows imported
+  try{upload=new Blob([await file.arrayBuffer()],{type:'text/csv'})}
+  catch(error){start('Could not read the file. Choose it again.');return}
+  try{
+    const {response,result}=await send(false);
+    if(response.ok&&Array.isArray(result.rows))showReview(result);
+    else if(response.status===422&&result.errors&&result.errors.length)showErrors(result.errors);
+    else start(problem(response,result));
+  }catch(error){start('Could not reach the server. Check your connection and try again.')}
+}
+
+/* ---- Import ---- */
+async function runImport(){
+  write('progress','Importing '+products(count)+'…');show('importing');
+  try{
+    const {response,result}=await send(true);
+    if(response.ok&&result.imported){write('done',products(result.imported)+' imported');show('done')}
+    else if(response.status===422&&result.errors&&result.errors.length)showErrors(result.errors);
+    else if(response.type==='opaqueredirect'||[400,403,413,422].includes(response.status)){
+      // The server refused the import, so nothing was saved
+      write('save-error','Nothing was imported. '+problem(response,result));show('review');
+    }
+    else show('unknown');
+  }catch(error){show('unknown')}
+}
+
+document.addEventListener('click',event=>{
+  const link=event.target.closest('[data-import-open]');
+  if(link){
+    // Ctrl/Cmd/Shift + click still opens the full import page
+    if(event.ctrlKey||event.metaKey||event.shiftKey||!popup())return;
+    event.preventDefault();
+    if(busy())popup().showModal();else start();
+    return;
+  }
+  if(event.target.closest('[data-import-back]'))start();
+  else if(event.target.closest('[data-import-confirm]')){if(view==='review')runImport()}
+});
+document.addEventListener('change',event=>{
+  if(event.target.matches('#import-dialog input[type="file"]')){showFile();write('error','')}
+});
+document.addEventListener('submit',event=>{
+  if(!event.target.matches('#import-dialog form'))return;
+  event.preventDefault();
+  if(!busy())check(event.target.elements.file.files[0]);
+});
+// A file can be dropped anywhere on the popup. Every file drop is handled here,
+// so one that misses the box never makes the browser open the file instead.
+const draggedFiles=event=>{
+  const dialog=popup();
+  return dialog&&dialog.open&&event.dataTransfer&&Array.from(event.dataTransfer.types).includes('Files');
+};
+['dragenter','dragover'].forEach(type=>document.addEventListener(type,event=>{
+  if(!draggedFiles(event))return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect=view==='file'?'copy':'none';
+  popup().classList.toggle('is-dragging',view==='file');
+}));
+document.addEventListener('dragleave',event=>{
+  const dialog=popup();
+  if(dialog&&!dialog.contains(event.relatedTarget))dialog.classList.remove('is-dragging');
+});
+document.addEventListener('drop',event=>{
+  if(!draggedFiles(event))return;
+  event.preventDefault();
+  popup().classList.remove('is-dragging');
+  if(view!=='file')return;
+  const files=event.dataTransfer.files;
+  const invalid=files.length>1?'Drop one CSV file at a time.':fileProblem(files[0]);
+  if(!invalid){popup().querySelector('input[type="file"]').files=files;showFile()}
+  write('error',invalid);
+});
+// Closing the popup after an import refreshes the product list behind it
+document.addEventListener('close',event=>{
+  if(event.target===popup()&&(view==='done'||view==='unknown'))location.reload();
+},true);
+// Warn before leaving the page while products are being saved
+addEventListener('beforeunload',event=>{if(view==='importing')event.preventDefault()});
+})();
+</script>{% endif %}{% endblock %}
