@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css',v=asset_version) }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='sidebar.css',v=asset_version) }}">
 </head>
-<body data-theme="{{ current_user.theme_mode if current_user and current_user.theme_mode in ('light','dark') else 'light' }}" data-accent="{{ current_user.theme_accent if current_user and current_user.theme_accent in ('purple','blue','green') else 'purple' }}" data-product="restaurant" data-endpoint="{{ request.endpoint or '' }}">
+<body data-theme="{{ current_user.theme_mode if current_user and current_user.theme_mode in ('light','dark') else 'light' }}" data-accent="{{ current_user.theme_accent if current_user and current_user.theme_accent in ('purple','blue','green') else 'purple' }}" data-product="restaurant" data-endpoint="{{ request.endpoint or '' }}"{% if request.endpoint=='dine_order_page' and request.args.get('embed')=='1' %} data-embed="1"{% endif %}>
 {% include '_icon_sprite.html' %}
 {% set ep = request.endpoint or '' %}
 {% block topbar %}<header class="topbar">

@@ -1,14 +1,295 @@
 {% extends 'base.html' %}{% block title %}Delivery Orders · KAANIX{% endblock %}{% block content %}
-<div class="page-head"><div><p class="eyebrow">DELIVERY</p><h1>Delivery Orders</h1><p>Kitchen, fulfillment, COD custody and payment remain separately auditable.</p></div></div>
-{% if can('delivery.edit') %}<section class="panel delivery-create"><h2>New delivery order</h2><div class="delivery-order-form"><label>Branch<select id="delivery-branch">{% for branch in branches %}<option value="{{ branch.id }}">{{ branch.name }}</option>{% endfor %}</select></label><label>Find customer<input id="delivery-customer-search" type="search" autocomplete="off" placeholder="Name, phone or email"></label><label>Customer<select id="delivery-customer-id"><option value="">Enter a new customer below</option></select></label><label>Customer name<input id="delivery-customer" required></label><label>Mobile number<input id="delivery-mobile" type="tel" inputmode="tel" required></label><label>Delivery zone<select id="delivery-zone"><option value="">No delivery zone</option>{% for zone in zones %}<option value="{{ zone.id }}" data-branch="{{ zone.branch_id }}">{{ zone.name }} · {{ currency_symbol }} {{ money(zone.fee) }}</option>{% endfor %}</select></label><label class="wide">Delivery address<textarea id="delivery-address" required></textarea></label><label>Rider<select id="delivery-rider">{% for rider in riders %}<option value="{{ rider.id }}" data-branches="{{ rider_grants.get(rider.id,[])|join(',') }}">{{ rider.display_name }}{% if rider.mobile_number %} · {{ rider.mobile_number }}{% endif %}</option>{% endfor %}</select></label><label class="full">Order notes<textarea id="delivery-notes"></textarea></label></div><div class="form-actions"><button class="primary" type="button" id="create-delivery">{{ icon('plus') }}Create delivery order</button></div><p id="delivery-result" class="checkout-error"></p></section>{% endif %}
-{% if can('delivery.manage') %}<details class="panel delivery-admin setup-panel"><summary>{{ icon('bike') }}<strong>Delivery zones</strong>{{ icon('chevron-down','summary-chevron') }}</summary><div class="compact-form"><label>Zone name<input id="zone-name"></label><label>Fee<input id="zone-fee" inputmode="decimal" value="0.00"></label><button type="button" id="add-zone" class="app-button app-button--primary">{{ icon('plus') }}Add zone</button></div><p id="zone-result" class="checkout-error"></p></details>{% endif %}
-{% if can('delivery.handover') %}<section class="panel"><h2>Rider cash custody</h2><div class="rider-cash-grid">{% for rider in riders %}<article><b>{{ rider.display_name }}</b><span>{{ rider.mobile_number }}</span><strong>{{ currency_symbol }} {{ money(rider_balances.get(rider.id,0)) }}</strong>{% if rider_balances.get(rider.id,0)>0 %}<button type="button" data-handover="{{ rider.id }}" data-balance="{{ rider_balances.get(rider.id,0) }}">Receive cash</button>{% endif %}</article>{% endfor %}</div><p id="handover-result" class="checkout-error"></p></section>{% endif %}
-<section class="panel table-panel"><h2>{{ 'My delivery assignments' if current_user.role=='RIDER' else 'Delivery history' }}</h2><table><thead><tr><th>Order</th><th>Customer</th><th>Address / zone</th><th>Rider</th><th>Fulfillment</th><th>Payment</th><th>Opened</th></tr></thead><tbody>{% for order in orders %}<tr><td>{% if can('delivery.edit') or current_user.role=='RIDER' %}<a href="{{ url_for('dine_order_page',row_id=order.id) }}">{{ order.order_number }}</a>{% else %}{{ order.order_number }}{% endif %}</td><td>{{ order.customer_name }} · {{ order.customer_mobile }}</td><td>{{ order.delivery_address }}{% if order.delivery_zone_name %}<small>{{ order.delivery_zone_name }} · {{ currency_symbol }} {{ money(order.delivery_charge) }}</small>{% endif %}</td><td>{{ order.rider_name }}{% if order.rider_mobile %} · {{ order.rider_mobile }}{% endif %}</td><td><span class="status">{{ order.fulfillment_status|replace('_',' ')|title }}</span>{% if current_user.role=='RIDER' and order.fulfillment_status=='READY' %}<button type="button" data-rider-order="{{ order.id }}" data-rider-status="OUT_FOR_DELIVERY">Dispatch</button>{% elif current_user.role=='RIDER' and order.fulfillment_status=='OUT_FOR_DELIVERY' %}<button type="button" data-rider-order="{{ order.id }}" data-rider-status="DELIVERED">Delivered</button>{% endif %}</td><td><span class="status">{{ order.payment_status|title }}</span></td><td>{{ order.opened_at_utc.strftime('%d-%m-%Y %H:%M') }}</td></tr>{% else %}<tr><td colspan="7">No delivery orders.</td></tr>{% endfor %}</tbody></table></section>
-<dialog id="handover-dialog" class="dialog-form"><div class="panel-head"><h2>Receive rider cash</h2><button type="button" id="handover-close" class="dialog-close" aria-label="Close">{{ icon('x') }}</button></div><input id="handover-rider" type="hidden"><div class="form-grid"><label>Amount<input id="handover-amount" inputmode="decimal"></label><label>Reference<input id="handover-reference"></label></div><div class="dialog-actions"><button type="button" id="handover-cancel" class="app-button app-button--secondary">Cancel</button><button type="button" class="primary" id="handover-save">Record handover</button></div></dialog>
+{% set is_rider = current_user.role=='RIDER' %}
+{% set can_open = is_rider or (can('delivery.edit') and can('dine.view')) %}
+{% macro branch_field(id) %}<label {{ 'hidden' if branches|length<2 }}>Branch<select id="{{ id }}">{% for branch in branches %}<option value="{{ branch.id }}">{{ branch.name }}</option>{% endfor %}</select></label>{% endmacro %}
+<div class="page-head"><div><p class="eyebrow">DELIVERY</p><h1>{{ 'My Deliveries' if is_rider else 'Delivery Orders' }}</h1><p>{{ 'Your assigned orders. Update each one as you go.' if is_rider else 'Create, track and complete every delivery from this page.' }}</p></div>
+<div class="delivery-head-actions">
+{% if can('delivery.handover') %}<button type="button" class="app-button app-button--secondary" data-open-dialog="cash-dialog">{{ icon('receipt') }}Rider cash</button>{% endif %}
+{% if can('delivery.manage') %}<button type="button" class="app-button app-button--secondary" data-open-dialog="zone-dialog">{{ icon('bike') }}Delivery zones</button>{% endif %}
+{% if can('delivery.edit') %}<button type="button" class="app-button app-button--primary" data-open-dialog="delivery-dialog">New delivery order</button>{% endif %}
+</div></div>
+
+<section class="panel delivery-board">
+<div class="delivery-toolbar">
+<div class="delivery-tabs" role="group" aria-label="Filter orders">{% for key,label in [('active','Active'),('kitchen','Preparing'),('ready','Ready'),('out','On the way'),('due','Payment due'),('done','Completed'),('all','All')] %}<button type="button" class="delivery-tab" data-filter="{{ key }}" aria-pressed="{{ 'true' if key=='active' else 'false' }}">{{ label }} <span data-count="{{ key }}">0</span></button>{% endfor %}</div>
+<label class="delivery-search">{{ icon('search') }}<input id="delivery-filter" type="search" autocomplete="off" placeholder="Search order, customer, phone or rider" aria-label="Search deliveries"></label>
+</div>
+<div id="delivery-rows" class="delivery-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Deliver to</th><th>Rider</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead><tbody>
+{% for order in orders %}
+{% set state = order.fulfillment_status or 'PENDING' %}
+{% set group = 'kitchen' if state in ('PENDING','PREPARING') else 'ready' if state=='READY' else 'out' if state=='OUT_FOR_DELIVERY' else 'due' if state=='DELIVERED' and order.payment_status!='PAID' else 'done' %}
+{% set next = {'PREPARING':('READY','Mark ready'),'READY':('OUT_FOR_DELIVERY','Dispatch'),'OUT_FOR_DELIVERY':('DELIVERED','Mark delivered')}.get(state) %}
+{% if is_rider and state=='PREPARING' %}{% set next = none %}{% endif %}
+<tr data-group="{{ group }}" data-search="{{ [order.order_number,order.customer_name,order.customer_mobile,order.delivery_address,order.delivery_zone_name,order.rider_name]|join(' ')|lower }}">
+<td>{% if can_open %}<a href="{{ url_for('dine_order_page',row_id=order.id) }}" data-order="{{ order.id }}" data-number="{{ order.order_number }}"><b>{{ order.order_number }}</b></a>{% else %}<b>{{ order.order_number }}</b>{% endif %}<small>{{ order.opened_at_utc.strftime('%d-%m-%Y %H:%M') }}</small></td>
+<td>{{ order.customer_name }}<small><a href="tel:{{ order.customer_mobile }}">{{ order.customer_mobile }}</a></small></td>
+<td class="delivery-address">{{ order.delivery_address }}{% if order.delivery_zone_name %}<small>{{ order.delivery_zone_name }} · {{ currency_symbol }} {{ money(order.delivery_charge) }}</small>{% endif %}</td>
+<td>{{ order.rider_name }}{% if order.rider_mobile %}<small><a href="tel:{{ order.rider_mobile }}">{{ order.rider_mobile }}</a></small>{% endif %}</td>
+<td><span class="status delivery-state delivery-state--{{ group }}">{{ state|replace('_',' ')|title }}</span></td>
+<td><span class="status">{{ order.payment_status|title }}</span></td>
+<td><div class="delivery-row-actions">
+{% if next and can('delivery.fulfill') %}<button type="button" class="app-button app-button--primary" data-status-order="{{ order.id }}" data-status="{{ next[0] }}" data-number="{{ order.order_number }}">{{ next[1] }}</button>{% endif %}
+{% if can_open %}<button type="button" class="app-button {{ 'app-button--primary' if state=='PENDING' and not is_rider else 'app-button--secondary' }}" data-order="{{ order.id }}" data-number="{{ order.order_number }}">{{ 'Continue order' if state=='PENDING' and not is_rider else 'Open' }}</button>{% endif %}
+</div></td></tr>
+{% endfor %}
+</tbody></table></div>
+<div id="delivery-empty" class="delivery-empty" hidden>{{ icon('bike') }}<strong id="delivery-empty-text">No delivery orders</strong></div>
+</section>
+<div id="delivery-toast" class="delivery-toast" role="status" aria-live="polite" hidden></div>
+
+{% if can('delivery.edit') %}
+<dialog id="delivery-dialog" class="dialog-form delivery-dialog" aria-labelledby="delivery-dialog-title">
+<div class="panel-head"><h2 id="delivery-dialog-title">New delivery order</h2><button type="button" class="dialog-close" data-close-dialog="delivery-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<form id="delivery-form" autocomplete="off">
+<h3>1. Customer</h3>
+{% if can('customers.view') %}<div class="delivery-lookup"><label class="delivery-search">{{ icon('search') }}<input id="delivery-customer-search" type="search" placeholder="Find a saved customer by name, phone or email" aria-label="Find a saved customer" aria-controls="delivery-customer-results" autofocus></label><div id="delivery-customer-results" class="delivery-results" aria-live="polite" hidden></div></div>{% endif %}
+<input id="delivery-customer-id" type="hidden">
+<div id="delivery-linked" class="delivery-linked" hidden>{{ icon('user-round') }}<span>Saved customer: <b id="delivery-linked-name"></b></span><button type="button" id="delivery-unlink" class="app-button app-button--secondary">Clear</button></div>
+<div class="form-grid"><label>Customer name<input id="delivery-customer" maxlength="160" required></label><label>Mobile number<input id="delivery-mobile" type="tel" inputmode="tel" maxlength="40" required></label></div>
+<h3>2. Delivery</h3>
+<div class="form-grid">{{ branch_field('delivery-branch') }}
+<label class="wide">Delivery address<textarea id="delivery-address" maxlength="500" rows="2" required></textarea></label>
+<label>Rider<select id="delivery-rider" required><option value="">Select a rider</option>{% for rider in riders %}<option value="{{ rider.id }}" data-branches="{{ rider_grants.get(rider.id,[])|join(',') }}">{{ rider.display_name }}{% if rider.mobile_number %} · {{ rider.mobile_number }}{% endif %}</option>{% endfor %}</select></label>
+<label>Delivery zone (optional)<select id="delivery-zone"><option value="">No delivery zone</option>{% for zone in zones %}<option value="{{ zone.id }}" data-branches="{{ zone.branch_id }}">{{ zone.name }} · {{ currency_symbol }} {{ money(zone.fee) }}</option>{% endfor %}</select></label></div>
+<div id="delivery-no-rider" class="delivery-notice" hidden><span><b>No rider is available for this branch.</b> Every delivery needs one. {% if can('users.manage') %}Add a user with the Rider role, then come back here. The list updates by itself.{% else %}Ask an administrator to add one.{% endif %}</span>{% if can('users.manage') %}<a class="app-button app-button--secondary" href="{{ url_for('users_page') }}" target="_blank" rel="noopener">Add rider (new tab)</a>{% endif %}</div>
+<details class="delivery-notes"><summary>{{ icon('sticky-note') }}Add order notes</summary><textarea id="delivery-notes" maxlength="1000" rows="2" aria-label="Order notes"></textarea></details>
+<p id="delivery-result" class="checkout-error" role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="delivery-dialog">Cancel</button><button type="submit" class="app-button app-button--primary" id="create-delivery">{{ 'Create & add items' if can_open else 'Create order' }}{{ icon('arrow-right') }}</button></div>
+</form></dialog>
+{% endif %}
+
+{% if can_open %}
+<dialog id="order-dialog" class="dialog-form delivery-order-popup" aria-labelledby="order-dialog-title">
+<div class="panel-head"><h2 id="order-dialog-title">Delivery order</h2><button type="button" class="dialog-close" data-close-dialog="order-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<div id="order-frame" class="delivery-frame"></div></dialog>
+{% endif %}
+
+{% if can('delivery.fulfill') %}
+<dialog id="confirm-dialog" class="dialog-form" aria-labelledby="confirm-title">
+<div class="panel-head"><h2 id="confirm-title">Mark as delivered?</h2><button type="button" class="dialog-close" data-close-dialog="confirm-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<p>Confirm that <b id="confirm-number"></b> has reached the customer. This cannot be undone.</p><p id="confirm-result" class="checkout-error" role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="confirm-dialog">Not yet</button><button type="button" class="app-button app-button--primary" id="confirm-save">Yes, delivered</button></div></dialog>
+{% endif %}
+
+{% if can('delivery.manage') %}
+<dialog id="zone-dialog" class="dialog-form delivery-dialog" aria-labelledby="zone-title">
+<div class="panel-head"><h2 id="zone-title">Delivery zones</h2><button type="button" class="dialog-close" data-close-dialog="zone-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<div id="zone-list" class="delivery-list">{% for zone in zones %}<article><span><b>{{ zone.name }}</b>{% if branches|length>1 %}{% for branch in branches if branch.id==zone.branch_id %}<small>{{ branch.name }}</small>{% endfor %}{% endif %}</span><strong>{{ currency_symbol }} {{ money(zone.fee) }}</strong></article>{% else %}<p class="muted">No zones yet. Add the first one below.</p>{% endfor %}</div>
+<form id="zone-form" autocomplete="off"><h3>Add a zone</h3><div class="form-grid">{{ branch_field('zone-branch') }}<label>Zone name<input id="zone-name" maxlength="160" required></label><label>Delivery fee ({{ currency_symbol }})<input id="zone-fee" inputmode="decimal" value="0.00" required></label></div>
+<p id="zone-result" class="checkout-error" role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="zone-dialog">Done</button><button type="submit" id="add-zone" class="app-button app-button--primary">{{ icon('plus') }}Add zone</button></div></form></dialog>
+{% endif %}
+
+{% if can('delivery.handover') %}
+<dialog id="cash-dialog" class="dialog-form delivery-dialog" aria-labelledby="cash-title">
+<div class="panel-head"><h2 id="cash-title">Rider cash</h2><button type="button" class="dialog-close" data-close-dialog="cash-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<div id="rider-cash-list" class="delivery-list">{% for rider in riders %}{% set balance = rider_balances.get(rider.id,0) %}<article><span><b>{{ rider.display_name }}</b>{% if rider.mobile_number %}<small>{{ rider.mobile_number }}</small>{% endif %}</span><strong>{{ currency_symbol }} {{ money(balance) }}</strong>{% if balance>0 %}<button type="button" class="app-button app-button--primary" data-handover="{{ rider.id }}" data-name="{{ rider.display_name }}" data-balance="{{ '%.2f'|format(balance) }}" data-branches="{{ rider_grants.get(rider.id,[])|join(',') }}">Receive cash</button>{% endif %}</article>{% else %}<p class="muted">No riders yet.</p>{% endfor %}</div>
+<form id="handover-form" autocomplete="off" hidden><h3>Receive cash from <span id="handover-name"></span></h3><input id="handover-rider" type="hidden"><div class="form-grid">{{ branch_field('handover-branch') }}<label>Amount ({{ currency_symbol }})<input id="handover-amount" inputmode="decimal" required></label><label>Reference (optional)<input id="handover-reference" maxlength="120"></label></div>
+<p id="handover-result" class="checkout-error" role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" id="handover-back">Back</button><button type="submit" class="app-button app-button--primary" id="handover-save">Record handover</button></div></form></dialog>
+{% endif %}
 {% endblock %}{% block scripts %}<script>
-const $=id=>document.getElementById(id),csrf=window.kaanixCsrf;async function post(url,p){const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(p)}),data=await response.json();if(!response.ok)throw Error(data.error||'Unable to save');return data}function branch(){return Number($('delivery-branch').value)}function filterScoped(){const id=String(branch());document.querySelectorAll('#delivery-zone option[data-branch]').forEach(o=>o.hidden=o.dataset.branch!==id);document.querySelectorAll('#delivery-rider option').forEach(o=>o.hidden=!o.dataset.branches.split(',').includes(id));if($('delivery-zone').selectedOptions[0]?.hidden)$('delivery-zone').value='';if($('delivery-rider').selectedOptions[0]?.hidden)$('delivery-rider').value=Array.from($('delivery-rider').options).find(x=>!x.hidden)?.value||''}
-document.querySelectorAll('[data-rider-order]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{await post('/api/restaurant/delivery/orders/'+button.dataset.riderOrder+'/status',{command_id:crypto.randomUUID(),status:button.dataset.riderStatus});location.reload()}catch(error){button.disabled=false;alert(error.message)}});
-{% if can('delivery.edit') %}let timer;async function customers(){const q=$('delivery-customer-search').value.trim(),response=await fetch('/api/pos/customers?branch_id='+branch()+'&q='+encodeURIComponent(q)),rows=await response.json(),select=$('delivery-customer-id');select.replaceChildren(new Option('Enter a new customer below',''));rows.forEach(row=>{const option=new Option(row.name+(row.contact?' · '+row.contact:''),row.global_id);option.dataset.name=row.name;option.dataset.mobile=row.contact||'';select.add(option)})}$('delivery-customer-search').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>customers().catch(e=>$('delivery-result').textContent=e.message),250)};$('delivery-customer-id').onchange=function(){const o=this.selectedOptions[0];if(o?.value){$('delivery-customer').value=o.dataset.name;$('delivery-mobile').value=o.dataset.mobile}};$('delivery-branch').onchange=()=>{filterScoped();customers()};filterScoped();$('create-delivery').onclick=async function(){if(this.disabled)return;this.disabled=true;try{const data=await post('/api/restaurant/delivery/orders',{command_id:crypto.randomUUID(),branch_id:branch(),customer_global_id:$('delivery-customer-id').value,customer_name:$('delivery-customer').value,customer_mobile:$('delivery-mobile').value,delivery_address:$('delivery-address').value,delivery_zone_id:$('delivery-zone').value||null,rider_user_id:Number($('delivery-rider').value),notes:$('delivery-notes').value});location='/dine-in/orders/'+data.id}catch(e){$('delivery-result').textContent=e.message;this.disabled=false}};{% endif %}
-{% if can('delivery.manage') %}$('add-zone').onclick=async function(){try{await post('/api/restaurant/delivery/zones',{branch_id:branch(),name:$('zone-name').value,fee:$('zone-fee').value});location.reload()}catch(e){$('zone-result').textContent=e.message}};{% endif %}
-{% if can('delivery.handover') %}document.querySelectorAll('[data-handover]').forEach(b=>b.onclick=()=>{$('handover-rider').value=b.dataset.handover;$('handover-amount').value=Number(b.dataset.balance).toFixed(2);$('handover-dialog').showModal()});$('handover-close').onclick=$('handover-cancel').onclick=()=>$('handover-dialog').close();$('handover-save').onclick=async function(){this.disabled=true;try{await post('/api/restaurant/delivery/riders/'+$('handover-rider').value+'/handover',{command_id:crypto.randomUUID(),branch_id:branch(),amount:$('handover-amount').value,reference:$('handover-reference').value});location.reload()}catch(e){$('handover-result').textContent=e.message;this.disabled=false}};{% endif %}
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const show=id=>{const dialog=$(id);if(dialog&&!dialog.open)dialog.showModal()};
+
+/* ---- Server calls and messages ---- */
+async function post(url,payload){
+  let response;
+  try{response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':window.kaanixCsrf},body:JSON.stringify(payload)})}
+  catch(error){throw Error('Could not reach the server. Check your connection and try again.')}
+  if(response.redirected){location.reload();throw Error('Please sign in again.')}
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data)throw Error((data&&data.error)||(response.status===403?'You do not have permission to do this.':'Unable to save. Refresh the page and try again.'));
+  return data;
+}
+async function busy(button,resultId,task){
+  if(button.disabled)return;
+  button.disabled=true;if(resultId)$(resultId).textContent='';
+  try{await task()}catch(error){if(resultId)$(resultId).textContent=error.message;else toast(error.message,true)}
+  finally{button.disabled=false}
+}
+let toastTimer;
+function toast(message,isError){
+  const box=$('delivery-toast');box.textContent=message;box.classList.toggle('is-error',!!isError);box.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{box.hidden=true},isError?8000:4000);
+}
+
+/* ---- Board: filters, search and refresh without leaving the page ---- */
+let filter='active';
+function applyFilter(){
+  const query=$('delivery-filter').value.trim().toLowerCase(),counts={active:0,all:0};let visible=0;
+  const matches=(group,key)=>key==='all'||(key==='active'?group!=='done':group===key);
+  document.querySelectorAll('#delivery-rows tbody tr').forEach(row=>{
+    const group=row.dataset.group;
+    counts.all++;counts[group]=(counts[group]||0)+1;if(group!=='done')counts.active++;
+    row.hidden=!(matches(group,filter)&&row.dataset.search.includes(query));if(!row.hidden)visible++;
+  });
+  document.querySelectorAll('[data-count]').forEach(badge=>{badge.textContent=counts[badge.dataset.count]||0});
+  document.querySelectorAll('[data-filter]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.filter===filter)));
+  $('delivery-rows').hidden=!visible;$('delivery-empty').hidden=!!visible;
+  $('delivery-empty-text').textContent=query?'No deliveries match your search':counts.all?'No deliveries in this list':'No delivery orders yet';
+}
+let refreshId=0;
+async function refresh(){
+  const id=++refreshId;
+  try{
+    const response=await fetch(location.pathname,{cache:'no-store'});
+    if(response.redirected){location.reload();return}
+    if(!response.ok)throw Error();
+    const next=new DOMParser().parseFromString(await response.text(),'text/html');
+    if(id!==refreshId)return;
+    ['delivery-rows','zone-list','rider-cash-list'].forEach(key=>{const from=next.getElementById(key);if($(key)&&from)$(key).innerHTML=from.innerHTML});
+    ['delivery-rider','delivery-zone'].forEach(key=>{const from=next.getElementById(key),select=$(key);if(!select||!from)return;const value=select.value;select.innerHTML=from.innerHTML;select.value=value;if(select.selectedIndex<0)select.value=''});
+    scopeToBranch();applyFilter();
+  }catch(error){toast('Saved changes may not be shown yet. Refresh the page to update the list.',true)}
+}
+$('delivery-filter').addEventListener('input',applyFilter);
+
+/* ---- Order popup: the full order screen, shown on top of this page ---- */
+function openOrder(id,number){
+  const holder=$('order-frame');if(!holder)return;
+  // A new frame each time keeps the browser Back button on this page.
+  const frame=document.createElement('iframe'),path='/dine-in/orders/'+id;let loaded=false;
+  frame.title='Order '+number;frame.src=path+'?embed=1';holder.classList.add('is-loading');
+  frame.addEventListener('load',()=>{
+    let current='';try{current=frame.contentWindow.location.pathname}catch(error){}
+    if(current!==path){location.reload();return} // signed out or POS locked
+    holder.classList.remove('is-loading');
+    frame.contentDocument.addEventListener('keydown',event=>{if(event.key==='Escape'&&!frame.contentDocument.querySelector('dialog[open]'))$('order-dialog').close()});
+    if(loaded)refresh();loaded=true; // every saved action reloads the frame
+  });
+  $('order-dialog-title').textContent=number;holder.replaceChildren(frame);show('order-dialog');
+}
+if($('order-dialog')){
+  $('order-dialog').addEventListener('close',()=>{$('order-frame').replaceChildren();refresh()});
+  window.addEventListener('message',event=>{
+    const frame=$('order-frame').querySelector('iframe');
+    if(!frame||event.origin!==location.origin||event.source!==frame.contentWindow||!event.data||event.data.type!=='kaanix-order-settled')return;
+    toast($('order-dialog-title').textContent+' bill saved');$('order-dialog').close();
+  });
+}
+
+/* ---- Status updates ---- */
+const statusLabels={READY:'is ready',OUT_FOR_DELIVERY:'is on the way',DELIVERED:'was delivered'};
+let pendingDelivery=null;
+async function setStatus(id,status,number){
+  await post('/api/restaurant/delivery/orders/'+id+'/status',{command_id:crypto.randomUUID(),status});
+  toast(number+' '+statusLabels[status]);await refresh();
+}
+if($('confirm-save'))$('confirm-save').addEventListener('click',function(){
+  busy(this,'confirm-result',async()=>{const order=pendingDelivery;await setStatus(order.id,'DELIVERED',order.number);$('confirm-dialog').close()});
+});
+
+document.addEventListener('click',event=>{
+  const target=event.target.closest('[data-open-dialog],[data-filter],[data-order],[data-status-order],[data-handover]');
+  if(!target)return;
+  const data=target.dataset;
+  if(data.openDialog){if(data.openDialog==='cash-dialog')showCashList();show(data.openDialog)}
+  else if(data.filter){filter=data.filter;applyFilter()}
+  else if(data.order){if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();openOrder(data.order,data.number)}
+  else if(data.handover)startHandover(data);
+  else if(data.status==='DELIVERED'){pendingDelivery={id:data.statusOrder,number:data.number};$('confirm-number').textContent=data.number;$('confirm-result').textContent='';show('confirm-dialog')}
+  else busy(target,null,()=>setStatus(data.statusOrder,data.status,data.number));
+});
+
+/* ---- New order ---- */
+function scopeToBranch(){
+  if(!$('delivery-form'))return;
+  const branch=$('delivery-branch').value;
+  ['delivery-rider','delivery-zone'].forEach(id=>{
+    const select=$(id);
+    Array.from(select.options).forEach(option=>{if(option.value)option.hidden=option.disabled=!option.dataset.branches.split(',').includes(branch)});
+    if(select.selectedOptions[0]&&select.selectedOptions[0].disabled)select.value='';
+  });
+  const riders=Array.from($('delivery-rider').options).filter(option=>option.value&&!option.disabled);
+  if(riders.length===1)$('delivery-rider').value=riders[0].value;
+  $('delivery-no-rider').hidden=riders.length>0;
+}
+if($('delivery-form')){
+  const search=$('delivery-customer-search'),results=$('delivery-customer-results');
+  // The same id is reused until the order is saved, so a retry never creates a duplicate.
+  let commandId=crypto.randomUUID(),timer,searchId=0;
+  function hideResults(){clearTimeout(timer);searchId++;if(results){results.hidden=true;results.replaceChildren()}}
+  function link(row){
+    $('delivery-customer-id').value=row?row.global_id:'';$('delivery-linked').hidden=!row;
+    if(row){$('delivery-linked-name').textContent=row.name;$('delivery-customer').value=row.name;$('delivery-mobile').value=row.contact||'';search.value='';hideResults();$(row.contact?'delivery-address':'delivery-mobile').focus()}
+  }
+  function message(text){const note=document.createElement('p');note.textContent=text;results.replaceChildren(note);results.hidden=false}
+  async function findCustomers(){
+    const id=++searchId,query=search.value.trim();
+    if(!query){hideResults();return}
+    try{
+      const response=await fetch('/api/pos/customers?branch_id='+encodeURIComponent($('delivery-branch').value)+'&q='+encodeURIComponent(query));
+      if(!response.ok)throw Error();
+      const rows=await response.json();if(id!==searchId)return;
+      if(!rows.length){message('No saved customer found. Enter their details below.');return}
+      results.replaceChildren(...rows.slice(0,8).map(row=>{
+        const button=document.createElement('button'),name=document.createElement('b'),contact=document.createElement('small');
+        button.type='button';button.className='delivery-result';name.textContent=row.name;contact.textContent=row.contact||'No mobile saved';
+        button.append(name,contact);button.addEventListener('click',()=>link(row));return button;
+      }));results.hidden=false;
+    }catch(error){if(id===searchId)message('Customer search is unavailable. Enter the details below.')}
+  }
+  if(search){
+    search.addEventListener('input',()=>{clearTimeout(timer);searchId++;timer=setTimeout(findCustomers,250)});
+    search.addEventListener('keydown',event=>{
+      if(event.key==='Enter'){event.preventDefault();const first=results.querySelector('button');if(first&&!results.hidden)first.click()}
+      else if(event.key==='ArrowDown'){const first=results.querySelector('button');if(first){event.preventDefault();first.focus()}}
+      else if(event.key==='Escape'&&!results.hidden){event.preventDefault();hideResults()}
+    });
+  }
+  $('delivery-unlink').addEventListener('click',()=>{link(null);$('delivery-customer').value='';$('delivery-mobile').value='';$('delivery-customer').focus()});
+  $('delivery-branch').addEventListener('change',scopeToBranch);
+  // Picks up a rider that was just added in another tab.
+  window.addEventListener('focus',()=>{if($('delivery-dialog').open&&!$('delivery-no-rider').hidden)refresh()});
+  $('delivery-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    busy($('create-delivery'),'delivery-result',async()=>{
+      const order=await post('/api/restaurant/delivery/orders',{command_id:commandId,branch_id:Number($('delivery-branch').value),customer_global_id:$('delivery-customer-id').value,customer_name:$('delivery-customer').value,customer_mobile:$('delivery-mobile').value,delivery_address:$('delivery-address').value,delivery_zone_id:$('delivery-zone').value||null,rider_user_id:Number($('delivery-rider').value),notes:$('delivery-notes').value});
+      commandId=crypto.randomUUID();
+      const branch=$('delivery-branch').value;event.target.reset();$('delivery-branch').value=branch;link(null);hideResults();
+      document.querySelector('.delivery-notes').open=false;
+      $('delivery-dialog').close();filter='active';$('delivery-filter').value='';
+      toast(order.order_number+' created');
+      openOrder(order.id,order.order_number);await refresh();
+    });
+  });
+}
+
+/* ---- Delivery zones ---- */
+if($('zone-form'))$('zone-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  busy($('add-zone'),'zone-result',async()=>{
+    await post('/api/restaurant/delivery/zones',{branch_id:Number($('zone-branch').value),name:$('zone-name').value,fee:$('zone-fee').value});
+    $('zone-name').value='';$('zone-fee').value='0.00';await refresh();$('zone-name').focus();
+  });
+});
+
+/* ---- Rider cash ---- */
+let handoverId='';
+function showCashList(){$('handover-form').hidden=true;$('rider-cash-list').hidden=false}
+function startHandover(data){
+  handoverId=crypto.randomUUID();
+  const allowed=data.branches.split(','),branch=$('handover-branch');
+  Array.from(branch.options).forEach(option=>{option.hidden=option.disabled=!allowed.includes(option.value)});
+  const first=Array.from(branch.options).find(option=>!option.disabled);if(first)branch.value=first.value;
+  $('handover-rider').value=data.handover;$('handover-name').textContent=data.name;
+  $('handover-amount').value=data.balance;$('handover-reference').value='';$('handover-result').textContent='';
+  $('rider-cash-list').hidden=true;$('handover-form').hidden=false;$('handover-amount').focus();
+}
+if($('handover-form')){
+  $('handover-back').addEventListener('click',showCashList);
+  $('handover-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    busy($('handover-save'),'handover-result',async()=>{
+      await post('/api/restaurant/delivery/riders/'+$('handover-rider').value+'/handover',{command_id:handoverId,branch_id:Number($('handover-branch').value),amount:$('handover-amount').value,reference:$('handover-reference').value});
+      await refresh();showCashList();
+    });
+  });
+}
+
+scopeToBranch();applyFilter();
+})();
 </script>{% endblock %}
