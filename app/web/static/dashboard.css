@@ -1306,7 +1306,7 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .payment-reference[hidden]{display:none!important}
 
 /* --- POS: order popup (order type, details and payment on one screen) ---- */
-.order-type-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;margin:6px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.order-type-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin:6px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .order-type-tabs button{min-width:0;min-height:40px;padding:6px 2px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:500 12.5px var(--font-ui);cursor:pointer}
 .order-type-tabs button:hover{background:var(--surface);color:var(--ink)}
 .order-type-tabs button.active{background:var(--primary);color:#fff;font-weight:600}
@@ -1315,7 +1315,7 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .order-dialog>.panel-head{top:-20px}
 .order-dialog h2:focus{outline:none}
 .order-dialog h3{margin:0 0 8px;font-size:14px}
-.order-type-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.order-type-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .order-type-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:72px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
 .order-type-options button:hover,.order-type-options button:focus-visible{border-color:var(--primary)}
 .order-type-options button.active{border-color:var(--primary);background:var(--primary);color:#fff}
@@ -1331,11 +1331,18 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .order-step{margin-top:8px;padding:14px;border:1px solid var(--primary);border-radius:12px;background:var(--surface);scroll-margin:70px 0 170px}
 .order-step .panel-head{margin-bottom:10px}
 .order-step h2{font-size:15px}
+#customer option.suggested{background:var(--primary-soft,color-mix(in srgb,var(--primary) 12%,var(--surface)));color:var(--ink)}
 .order-step .option-list{max-height:240px;overflow:auto}
 .order-step input:not([type="checkbox"]),.order-step select,.order-step textarea{box-sizing:border-box;width:100%}
-.order-items{display:grid;gap:6px;max-height:130px;overflow:auto;font-size:13px}
-.order-items>div{display:flex;justify-content:space-between;gap:12px}
-.order-items span{min-width:0;overflow-wrap:anywhere}
+.order-items{display:grid;max-height:200px;margin-top:8px;overflow:auto;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.order-items>div{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 12px}
+.order-items>div+div{border-top:1px solid var(--line)}
+.order-items span{flex:1;min-width:0;overflow-wrap:anywhere}
+.order-item-remove{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;border-radius:9px;background:var(--primary-soft);color:var(--primary-strong);cursor:pointer}
+.order-item-remove:hover:not(:disabled),.order-item-remove:focus-visible{background:var(--primary);color:#fff}
+.order-item-remove:disabled{opacity:.55;cursor:not-allowed}
+.order-item-remove .i{width:16px;height:16px}
+@media(pointer:coarse){.order-item-remove{width:44px;height:44px}}
 .order-items b{flex:none}
 .order-items-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .order-items-head h3{margin:0}
