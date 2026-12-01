@@ -89,18 +89,22 @@ def register_customer_routes(app, db, login_required, branch_ids, page_result):
         stmt=select(MasterProjection).where(*filters).order_by(MasterProjection.name,MasterProjection.id)
         result=page_result(db(),stmt,select(func.count()).select_from(MasterProjection).where(*filters))
         balances={row.global_id:ledger_balance(db(),g.web_user.company_id,row.global_id) for row in result["rows"]}
-        return render_template("customers.html",result=result,balances=balances,can_write=g.web_user.role in WRITE_ROLES)
+        return render_template("customers.html",result=result,balances=balances,branches=branches(),can_write=g.web_user.role in WRITE_ROLES)
 
     @app.route("/customers/new",methods=["GET","POST"])
     @login_required
     def customer_create():
-        writable();allowed=branches()
+        writable();allowed=branches();as_json=request.accept_mimetypes.best=="application/json"
         if request.method=="GET":return render_template("customer_form.html",customer=None,branches=allowed)
         try:
-            row=create_customer(request.form);return redirect(url_for("customer_detail",row_id=row.id))
+            row=create_customer(request.form)
+            if as_json:flash(f"Customer {row.name} added.","success");return jsonify(url=url_for("customers_page"))
+            return redirect(url_for("customer_detail",row_id=row.id))
         except PermissionError as exc:db().rollback();abort(403,str(exc))
         except (CreditValidationError,ValueError) as exc:
-            db().rollback();flash(str(exc),"error");return render_template("customer_form.html",customer=None,branches=allowed),422
+            db().rollback()
+            if as_json:return jsonify(error=str(exc)),422
+            flash(str(exc),"error");return render_template("customer_form.html",customer=None,branches=allowed),422
 
     @app.post("/api/pos/customers",endpoint="pos_customer_create")
     @login_required

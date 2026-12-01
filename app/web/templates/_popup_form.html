@@ -1,0 +1,8 @@
+{# Popup with a form. ui-controls.js opens it, saves it and shows any errors inside it. #}
+{% macro popup_form(id,title,action,save_label,hint='',size='') %}<dialog id="{{ id }}" class="dialog-form form-popup {{ size }}" aria-labelledby="{{ id }}-title" data-keep>
+<div class="panel-head"><h2 id="{{ id }}-title">{{ title }}</h2><button type="button" class="dialog-close" data-close-dialog="{{ id }}" aria-label="Close">{{ icon('x') }}</button></div>
+{% if hint %}<p class="form-popup-hint">{{ hint }}</p>{% endif %}
+<form id="{{ id }}-form" method="post" action="{{ action }}" enctype="multipart/form-data" data-popup-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{{ caller() }}
+<div class="form-popup-footer"><p class="checkout-error" data-popup-error role="alert"></p><div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="{{ id }}">Cancel</button><button type="submit" class="app-button app-button--primary">{{ save_label }}</button></div></div>
+</form></dialog>{% endmacro %}

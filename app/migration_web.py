@@ -2,7 +2,7 @@
 import csv,hashlib,io,uuid
 from datetime import datetime
 from decimal import Decimal,InvalidOperation
-from flask import Response,abort,g,redirect,render_template,request,url_for
+from flask import Response,abort,g,jsonify,make_response,redirect,render_template,request,url_for
 from openpyxl import Workbook,load_workbook
 from sqlalchemy import func,or_,select
 from sqlalchemy.exc import IntegrityError
@@ -73,17 +73,24 @@ def register_migration_routes(app,db,login_required,branch_ids,page_result):
  def center():
   admin()
   if request.method=="POST":
+   as_json=request.accept_mimetypes.best=="application/json"
+   def reject(message):
+    if as_json:abort(make_response(jsonify(error=message),422))
+    abort(422,message)
+   def done(job):
+    target=url_for("migration_preview",public_id=job.public_id)
+    return jsonify(url=target) if as_json else redirect(target)
    kind=request.form.get("import_type","");upload=request.files.get("file");branch=request.form.get("branch_id",type=int)
-   if kind not in SCHEMAS or not upload:abort(422,"Import type and file are required")
+   if kind not in SCHEMAS or not upload:reject("Import type and file are required")
    if branch and branch not in branch_ids(g.web_user):abort(403)
    try:data,rows=_read(upload)
-   except ValueError as e:abort(422,str(e))
+   except ValueError as e:reject(str(e))
    digest=hashlib.sha256(data).hexdigest();scope="branch:"+str(branch) if branch else "company";existing=db().scalar(select(MigrationImport).where(MigrationImport.company_id==g.web_user.company_id,MigrationImport.scope_key==scope,MigrationImport.import_type==kind,MigrationImport.content_hash==digest))
-   if existing:return redirect(url_for("migration_preview",public_id=existing.public_id))
+   if existing:return done(existing)
    headers=list(rows[0]);mapping={f:next((h for h in headers if _norm(h)==_norm(f)),"") for f in SCHEMAS[kind]};job=MigrationImport(public_id=str(uuid.uuid4()),company_id=g.web_user.company_id,branch_id=branch,scope_key=scope,import_type=kind,source_name=(upload.filename or "import")[:255],content_hash=digest,mapping=mapping,source_rows=rows,status="PREVIEW",total_count=len(rows),valid_count=0,warning_count=0,error_count=0,applied_count=0,created_by_user_id=g.web_user.id,created_at_utc=now_utc());db().add(job)
    try:db().commit()
    except IntegrityError:db().rollback();job=db().scalar(select(MigrationImport).where(MigrationImport.company_id==g.web_user.company_id,MigrationImport.scope_key==scope,MigrationImport.import_type==kind,MigrationImport.content_hash==digest))
-   return redirect(url_for("migration_preview",public_id=job.public_id))
+   return done(job)
   jobs=db().scalars(select(MigrationImport).where(MigrationImport.company_id==g.web_user.company_id).order_by(MigrationImport.created_at_utc.desc()).limit(100)).all();branches=db().scalars(select(Branch).where(Branch.company_id==g.web_user.company_id,Branch.id.in_(branch_ids(g.web_user))).order_by(Branch.name)).all();return render_template("migration_center.html",schemas=SCHEMAS,jobs=jobs,branches=branches)
  @app.route("/settings/import/<public_id>",methods=["GET","POST"],endpoint="migration_preview")
  @login_required

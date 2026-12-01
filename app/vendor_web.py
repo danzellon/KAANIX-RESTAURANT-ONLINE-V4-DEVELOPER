@@ -64,12 +64,12 @@ def register_vendor_routes(app,db,login_required,branch_ids,page_result):
         if status=="active":f.append(MasterProjection.is_active.is_(True))
         elif status=="archived":f.append(MasterProjection.is_active.is_(False))
         result=page_result(db(),select(MasterProjection).where(*f).order_by(MasterProjection.name,MasterProjection.id),select(func.count()).select_from(MasterProjection).where(*f));balances={x.global_id:payable(db(),g.web_user.company_id,x.global_id) for x in result["rows"]}
-        return render_template("vendors.html",result=result,balances=balances,can_write=g.web_user.role in WRITES)
+        return render_template("vendors.html",result=result,balances=balances,branches=branches(),can_write=g.web_user.role in WRITES)
 
     @app.route("/vendors/new",methods=["GET","POST"])
     @login_required
     def vendor_create():
-        canwrite();bs=branches()
+        canwrite();bs=branches();as_json=request.accept_mimetypes.best=="application/json"
         if request.method=="GET":return render_template("vendor_form.html",vendor=None,branches=bs)
         try:
             name,a=attrs();bid=int(request.form.get("branch_id"));
@@ -81,9 +81,14 @@ def register_vendor_routes(app,db,login_required,branch_ids,page_result):
             if opening:
                 opening_number=next_document_number(db(),g.web_user.company_id,bid,"VENDOR_OPENING","VOP-")
                 db().add(VendorLedgerEntry(company_id=g.web_user.company_id,branch_id=bid,vendor_global_id=row.global_id,entry_type="OPENING_BALANCE",display_number=opening_number,reference=opening_number,description="Opening payable",debit=0,credit=opening,payment_method="",notes="",occurred_at_utc=now_utc(),created_at_utc=now_utc(),created_by_user_id=g.web_user.id));audit("VENDOR_OPENING_PAYABLE_CREATED",row,bid,{"amount":str(opening)})
-            db().commit();return redirect(url_for("vendor_detail",row_id=row.id))
+            db().commit()
+            if as_json:flash(f"Vendor {row.name} added.","success");return jsonify(url=url_for("vendors_page"))
+            return redirect(url_for("vendor_detail",row_id=row.id))
         except PermissionError:db().rollback();abort(403)
-        except (VendorError,ValueError) as e:db().rollback();flash(str(e),"error");return render_template("vendor_form.html",vendor=None,branches=bs),422
+        except (VendorError,ValueError) as e:
+            db().rollback()
+            if as_json:return jsonify(error=str(e)),422
+            flash(str(e),"error");return render_template("vendor_form.html",vendor=None,branches=bs),422
 
     @app.route("/vendors/<int:row_id>/edit",methods=["GET","POST"])
     @login_required
@@ -173,11 +178,16 @@ def register_vendor_routes(app,db,login_required,branch_ids,page_result):
     @app.route("/purchases/new",methods=["GET","POST"])
     @login_required
     def purchase_create():
-        canwrite()
+        canwrite();as_json=request.accept_mimetypes.best=="application/json"
         if request.method=="POST":
-            try:return redirect(url_for("purchase_detail_v4",row_id=save_draft().id))
+            try:
+                target=url_for("purchase_detail_v4",row_id=save_draft().id)
+                return jsonify(url=target) if as_json else redirect(target)
             except PermissionError:db().rollback();abort(403)
-            except VendorError as e:db().rollback();flash(str(e),"error")
+            except VendorError as e:
+                db().rollback()
+                if as_json:return jsonify(error=str(e)),422
+                flash(str(e),"error")
         selected=vendor(gid=request.args.get("vendor_global_id")) if request.args.get("vendor_global_id") else None;return render_template("purchase_form.html",purchase=None,lines=[],branches=branches(),vendors=[],products=[],selected_vendor=selected)
 
     @app.route("/purchases/<int:row_id>/edit",methods=["GET","POST"])
@@ -207,7 +217,7 @@ def register_vendor_routes(app,db,login_required,branch_ids,page_result):
         if q:
             m="%"+q+"%";f.append(or_(CloudPurchaseDraft.purchase_number.ilike(m),CloudPurchaseDraft.supplier_reference.ilike(m),CloudPurchaseDraft.global_id.ilike(m)))
         if status:f.append(CloudPurchaseDraft.status==status)
-        result=page_result(db(),select(CloudPurchaseDraft).where(*f).order_by(CloudPurchaseDraft.purchase_date.desc(),CloudPurchaseDraft.id.desc()),select(func.count()).select_from(CloudPurchaseDraft).where(*f));names={v.global_id:v.name for v in db().scalars(select(MasterProjection).where(MasterProjection.company_id==g.web_user.company_id,MasterProjection.entity_type=="VENDOR")).all()};return render_template("purchases.html",result=result,vendors=names,can_write=g.web_user.role in WRITES)
+        result=page_result(db(),select(CloudPurchaseDraft).where(*f).order_by(CloudPurchaseDraft.purchase_date.desc(),CloudPurchaseDraft.id.desc()),select(func.count()).select_from(CloudPurchaseDraft).where(*f));names={v.global_id:v.name for v in db().scalars(select(MasterProjection).where(MasterProjection.company_id==g.web_user.company_id,MasterProjection.entity_type=="VENDOR")).all()};return render_template("purchases.html",result=result,vendors=names,branches=branches(),can_write=g.web_user.role in WRITES)
 
     @app.get("/purchases/<int:row_id>",endpoint="purchase_detail_v4")
     @login_required

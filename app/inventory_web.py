@@ -529,20 +529,19 @@ def register_inventory_routes(app, db, branch_ids, login_required):
         if as_json:return jsonify(imported=len(validated))
         flash(f"Imported {len(validated)} products.","success");return redirect(url_for("products_page"))
 
-    @app.post("/products/barcode-labels")
+    @app.get("/products/barcode-labels")
     @login_required
     def barcode_labels():
         ids=[]
-        for raw in request.form.getlist("product_id"):
+        for raw in request.args.getlist("product_id"):
             try:ids.append(int(raw))
             except ValueError:pass
-        quantity=max(1,min(request.form.get("quantity",1,type=int),100))
-        products=db().scalars(select(MasterProjection).where(MasterProjection.id.in_(ids),MasterProjection.company_id==g.web_user.company_id,MasterProjection.entity_type=="PRODUCT",MasterProjection.is_active.is_(True))).all()
-        labels=[]
-        for p in products:
-            code=str((p.attributes or {}).get("barcode","")).strip()
-            if code:labels.extend([p]*quantity)
-        return render_template("inventory_labels.html",labels=labels)
+        quantity=max(1,min(request.args.get("quantity",1,type=int),100))
+        products=db().scalars(select(MasterProjection).where(MasterProjection.id.in_(ids),MasterProjection.company_id==g.web_user.company_id,MasterProjection.entity_type=="PRODUCT",MasterProjection.is_active.is_(True)).order_by(MasterProjection.name,MasterProjection.id)).all()
+        # Products without a barcode still get a name and price label.
+        labels=[p for p in products for _ in range(quantity)]
+        missing=sum(1 for p in products if not str((p.attributes or {}).get("barcode") or "").strip())
+        return render_template("inventory_labels.html",labels=labels,product_count=len(products),missing_barcodes=missing)
 
     @app.get("/products/<int:row_id>/barcode.svg")
     @login_required

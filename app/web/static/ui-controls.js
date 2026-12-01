@@ -71,6 +71,52 @@
   })}).observe(document.body,{attributes:true,childList:true,subtree:true,attributeFilter:['class']});
 })();
 
+/* Popup forms: [data-popup-open] opens a popup; form[data-popup-form] saves without leaving the page.
+   The server replies with {url} to open next, or {error} to show inside the popup. */
+(function(){
+  'use strict';
+  var saving=false;
+  function problem(response,result){
+    if(result.error)return result.error;
+    if(response.type==='opaqueredirect'||response.status===400)return 'Your session has expired or is locked. Refresh the page and sign in again.';
+    if(response.status===403)return 'You do not have permission to do this.';
+    if(response.status===404)return 'A selected record is no longer available. Choose it again.';
+    if(response.status===413)return 'This file is too large to upload.';
+    return 'Could not save. Check your entries and try again.';
+  }
+  document.addEventListener('click',function(event){
+    var opener=event.target.closest('[data-popup-open]');
+    if(!opener)return;
+    // Ctrl/Cmd/Shift + click still opens the full page
+    if(event.ctrlKey||event.metaKey||event.shiftKey)return;
+    var dialog=document.getElementById(opener.dataset.popupOpen);
+    if(!dialog||!dialog.showModal)return;
+    event.preventDefault();
+    if(!dialog.open)dialog.showModal();
+    var field=dialog.querySelector('form :is(input:not([type="hidden"]),select,textarea)');if(field)field.focus();
+  });
+  document.addEventListener('submit',function(event){
+    var form=event.target;
+    if(event.defaultPrevented||!form.matches('form[data-popup-form]'))return;
+    event.preventDefault();
+    if(saving)return;
+    var dialog=form.closest('dialog'),error=form.querySelector('[data-popup-error]'),save=form.querySelector('[type="submit"]');
+    function fail(message){
+      saving=false;save.disabled=false;form.removeAttribute('aria-busy');error.textContent=message;
+      // If the popup was closed while saving, bring it back with the problem
+      if(!dialog.open)dialog.showModal();
+    }
+    saving=true;save.disabled=true;form.setAttribute('aria-busy','true');error.textContent='';
+    fetch(form.action,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'},redirect:'manual',credentials:'same-origin'}).then(function(response){
+      return response.json().catch(function(){return {}}).then(function(result){
+        if(response.ok&&result.url)location.assign(result.url);else fail(problem(response,result));
+      });
+    }).catch(function(){fail('Could not reach the server. Check whether it was saved before trying again.')});
+  });
+  // The Back button can restore this page as it was while saving
+  addEventListener('pageshow',function(event){if(event.persisted&&saving)location.reload()});
+})();
+
 /* Live filters: list/report filter forms refresh their results while the user types or changes a field. */
 (function(){
   'use strict';
@@ -86,15 +132,18 @@
     return action+(query?'?'+query:'');
   }
   // Replace everything in <main> except the filter form (and its ancestors), so focus and caret stay put.
+  // Popups marked data-keep also stay, so an open popup or unsaved entries are never lost.
+  function isKept(node){return node.nodeType===1&&node.matches('dialog[data-keep]')}
   function swapAround(keep,keepNext){
     var node=keep,nextNode=keepNext;
     while(node!==main){
       var parent=node.parentNode,nextParent=nextNode.parentNode;
       if(!parent||!nextParent)throw new Error('structure changed');
-      Array.prototype.slice.call(parent.childNodes).forEach(function(child){if(child!==node)parent.removeChild(child)});
+      Array.prototype.slice.call(parent.childNodes).forEach(function(child){if(child!==node&&!isKept(child))parent.removeChild(child)});
       var before=true;
       Array.prototype.slice.call(nextParent.childNodes).forEach(function(child){
         if(child===nextNode){before=false;return}
+        if(isKept(child)&&document.getElementById(child.id))return;
         var copy=document.importNode(child,true);
         if(before)parent.insertBefore(copy,node);else parent.appendChild(copy);
       });

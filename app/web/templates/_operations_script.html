@@ -1,0 +1,270 @@
+{# Tabs, popups and saving for restaurant_operations.html #}
+{% set base_units={} %}{% for p in products %}{% set _=base_units.update({p.global_id:(p.attributes or {}).get('base_uom_global_id') or ''}) %}{% endfor %}
+{% set unit_codes={} %}{% for u in uoms %}{% set _=unit_codes.update({u.uom_global_id:u.code}) %}{% endfor %}
+<script>
+(function(){
+'use strict';
+const recipes={{ recipe_data|tojson }},productNames={{ product_names|tojson }},baseUnits={{ base_units|tojson }},unitCodes={{ unit_codes|tojson }};
+const defaultBranches={{ warehouses|selectattr('is_default')|map(attribute='branch_id')|list|tojson }}.map(String);
+const $=id=>document.getElementById(id);
+const popupForm=id=>$(id)&&$(id).querySelector('form');
+const number=value=>String(Number(Number(value).toFixed(6)));
+const amount=(value,unit)=>number(value)+(unitCodes[unit]?' '+unitCodes[unit]:'');
+
+// ---- Tabs: the address keeps the open tab, so sidebar links and reloads return to it
+const tabs=Array.from(document.querySelectorAll('[data-ops-tab]'));
+function showTab(){
+  const wanted=location.hash.slice(1),name=tabs.some(tab=>tab.dataset.opsTab===wanted)?wanted:'wastage';
+  tabs.forEach(tab=>{tab.hidden=tab.dataset.opsTab!==name});
+  document.querySelectorAll('.ops-tabs a').forEach(link=>{
+    if(link.hash!=='#'+name){link.removeAttribute('aria-current');return}
+    link.setAttribute('aria-current','true');
+    // On a phone the tabs scroll sideways: keep the open one in view
+    const bar=link.parentElement,box=link.getBoundingClientRect(),area=bar.getBoundingClientRect();
+    bar.scrollLeft+=box.left+box.width/2-area.left-area.width/2;
+  });
+}
+addEventListener('hashchange',showTab);showTab();
+// Tab widths change once the fonts load
+if(document.fonts)document.fonts.ready.then(showTab);
+
+// ---- Confirmation shown after a save reloads the page
+try{
+  const text=sessionStorage.getItem('kaanixOpsNotice');
+  if(text){
+    sessionStorage.removeItem('kaanixOpsNotice');
+    const notice=document.createElement('div');
+    notice.className='flash success';notice.setAttribute('role','status');notice.textContent=text;
+    document.querySelector('main.content').prepend(notice);
+  }
+}catch(error){/* Storage is off: skip the message */}
+
+// ---- Saving
+let saving=false;
+function values(form){
+  const data=Object.fromEntries(new FormData(form));
+  delete data.csrf_token;
+  form.querySelectorAll('input[type="checkbox"]').forEach(box=>{data[box.name]=box.checked});
+  return data;
+}
+function problem(response,result){
+  if(result.error)return result.error;
+  if(response.type==='opaqueredirect'||response.status===400)return 'Your session has expired or is locked. Refresh the page and sign in again.';
+  if(response.status===403)return 'You do not have permission to do this.';
+  return 'Could not save. Refresh the page and check whether it was recorded before trying again.';
+}
+function handle(popupId,message,build){
+  const dialog=$(popupId),form=popupForm(popupId);
+  if(!form)return;
+  const error=form.querySelector('[data-popup-error]'),save=form.querySelector('[type="submit"]');
+  let attempt={};
+  // An old problem no longer applies once the entries change
+  form.addEventListener('input',()=>{if(!saving)error.textContent=''});
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(saving)return;
+    const payload=build?build(form):values(form),key=JSON.stringify(payload);
+    // Trying again with the same entries reuses the ID, so nothing is recorded twice
+    if(attempt.key!==key)attempt={key,id:crypto.randomUUID()};
+    saving=true;save.disabled=true;error.textContent='';
+    try{
+      let response;
+      try{
+        response=await fetch(form.getAttribute('action'),{
+          method:'POST',redirect:'manual',credentials:'same-origin',
+          headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-Token':window.kaanixCsrf},
+          body:JSON.stringify({...payload,command_id:attempt.id})
+        });
+      }catch(failure){throw Error('Could not reach the server. Save again without changing anything, so it is not recorded twice.')}
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(problem(response,result));
+      try{sessionStorage.setItem('kaanixOpsNotice',message)}catch(failure){/* The save still worked */}
+      location.reload();
+    }catch(failure){
+      saving=false;save.disabled=false;error.textContent=failure.message;
+      // If the popup was closed while saving, bring it back with the problem
+      if(!dialog.open)dialog.showModal();
+    }
+  });
+}
+handle('production-popup','Production recorded.');
+handle('wastage-popup','Wastage recorded.');
+handle('damage-popup','Damage recorded.');
+handle('count-popup','Stock count saved.');
+handle('transfer-popup','Stock transferred.');
+handle('warehouse-popup','Warehouse added.');
+handle('uom-popup','Unit added.');
+handle('recipe-popup','Recipe saved.',form=>({...values(form),ingredients:Array.from(form.querySelectorAll('.ingredient-row')).map(row=>({
+  product_global_id:row.querySelector('.ingredient-product').value,
+  quantity:row.querySelector('.ingredient-qty').value,
+  uom_global_id:row.querySelector('.ingredient-uom').value
+}))}));
+
+// ---- Warehouses: only those in the chosen branch, and never the same one twice
+function syncWarehouses(form){
+  const branch=form.elements.branch_id.value,source=form.elements.source_warehouse_global_id;
+  form.querySelectorAll('[data-warehouse]').forEach(select=>{
+    const options=Array.from(select.options),chosen=select.value;
+    options.forEach(option=>{
+      const same=select.name==='destination_warehouse_global_id'&&option.value===source.value;
+      option.hidden=option.disabled=option.dataset.branch!==branch||same;
+    });
+    const usable=options.filter(option=>!option.disabled);
+    if(select.dataset.ready&&usable.some(option=>option.value===chosen)){select.value=chosen;return}
+    select.dataset.ready='1';
+    const next=usable.find(option=>option.hasAttribute('data-default'))||usable[0];
+    select.value=next?next.value:'';
+  });
+}
+document.querySelectorAll('.form-popup form').forEach(form=>{
+  if(!form.querySelector('[data-warehouse]'))return;
+  syncWarehouses(form);
+  form.addEventListener('change',()=>syncWarehouses(form));
+});
+
+// ---- Current stock for the chosen item and warehouse
+document.querySelectorAll('[data-stock-hint]').forEach(hint=>{
+  const form=hint.closest('form'),fields=form.elements,warehouse=fields.warehouse_global_id||fields.source_warehouse_global_id;
+  let request=0,stock=null;
+  function show(){
+    if(stock===null){hint.textContent='';return}
+    const unit=baseUnits[fields.product_global_id.value],counted=fields.counted_quantity;
+    let text='In stock: '+amount(stock,unit);
+    if(counted&&counted.value!==''){
+      const change=Number(counted.value)-stock;
+      text+=Math.abs(change)<0.0000005?'. This matches your count.':'. Saving will change stock by '+(change>0?'+':'')+amount(change,unit)+'.';
+    }
+    hint.textContent=text;
+  }
+  async function load(){
+    const current=++request,product=fields.product_global_id.value;
+    stock=null;show();
+    if(!product||!warehouse.value)return;
+    try{
+      const response=await fetch('/api/restaurant/warehouse-stock?warehouse_global_id='+encodeURIComponent(warehouse.value),{headers:{Accept:'application/json'},redirect:'manual',credentials:'same-origin'});
+      if(!response.ok)return;
+      const item=(await response.json()).items.find(row=>row.product_global_id===product);
+      if(current!==request)return;
+      stock=item?Number(item.quantity):0;show();
+    }catch(error){/* Only a hint: the server checks stock when saving */}
+  }
+  form.addEventListener('change',event=>{
+    if(event.target===warehouse||event.target.name==='product_global_id'||event.target.name==='branch_id')load();
+  });
+  form.addEventListener('input',event=>{if(event.target.name==='counted_quantity')show()});
+  document.addEventListener('click',event=>{
+    const opener=event.target.closest('[data-popup-open]');
+    if(opener&&opener.dataset.popupOpen===form.closest('dialog').id)load();
+  });
+});
+
+// ---- Production: show what will be made and used
+const production=popupForm('production-popup');
+if(production){
+  const summary=$('production-summary'),byVersion={};
+  Object.values(recipes).forEach(recipe=>{byVersion[recipe.version_global_id]=recipe});
+  const showSummary=()=>{
+    const recipe=byVersion[production.elements.recipe_version_global_id.value],batches=Number(production.elements.batches.value);
+    summary.hidden=!recipe||!(batches>0);summary.textContent='';
+    if(summary.hidden)return;
+    const makes=document.createElement('strong'),list=document.createElement('ul');
+    makes.textContent='Makes '+amount(recipe.yield_quantity*batches,recipe.yield_uom_global_id)+' of '+(productNames[recipe.finished_product_global_id]||recipe.name)+', using:';
+    recipe.ingredients.forEach(row=>{
+      const item=document.createElement('li');
+      item.textContent=amount(row.quantity*batches,row.uom_global_id)+' '+(productNames[row.product_global_id]||'Unknown item');
+      list.append(item);
+    });
+    summary.append(makes,list);
+  };
+  production.addEventListener('input',showSummary);
+  production.addEventListener('change',showSummary);
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-produce]');
+    if(!button)return;
+    const recipe=byVersion[button.dataset.produce],branch=production.elements.branch_id;
+    if(recipe&&branch.type!=='hidden'){branch.value=recipe.branch_id;syncWarehouses(production)}
+    production.elements.recipe_version_global_id.value=button.dataset.produce;
+    showSummary();
+  });
+}
+
+// ---- The first warehouse in a branch is offered as its default
+const warehouseForm=popupForm('warehouse-popup');
+if(warehouseForm){
+  const syncDefault=()=>{warehouseForm.elements.is_default.checked=!defaultBranches.includes(warehouseForm.elements.branch_id.value)};
+  syncDefault();
+  warehouseForm.addEventListener('change',event=>{if(event.target.name==='branch_id')syncDefault()});
+}
+
+// ---- Stock history filter
+const filters=Array.from(document.querySelectorAll('[data-history-filter]'));
+filters.forEach(button=>button.addEventListener('click',()=>{
+  const type=button.dataset.historyFilter;
+  let shown=0;
+  filters.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
+  document.querySelectorAll('[data-history-type]').forEach(row=>{
+    row.hidden=Boolean(type)&&row.dataset.historyType!==type;
+    if(!row.hidden)shown++;
+  });
+  document.querySelector('[data-history-empty]').hidden=shown>0;
+}));
+
+// ---- Recipes
+const recipeForm=popupForm('recipe-popup');
+if(recipeForm){
+  const dialog=$('recipe-popup'),fields=recipeForm.elements,lines=$('ingredient-lines'),save=recipeForm.querySelector('[type="submit"]');
+  const help={BATCH:'Cook it in advance, then record each batch under Production.',MADE_TO_ORDER:'Ingredients are deducted when an order is sent to the kitchen.'};
+  const homeBranch=fields.branch_id.value;
+  let opened=null,suggested='';
+  const showHelp=()=>{$('recipe-mode-help').textContent=help[fields.mode.value]||''};
+  const syncRemove=()=>{
+    const buttons=lines.querySelectorAll('.ingredient-remove');
+    buttons.forEach(button=>{button.disabled=buttons.length===1});
+  };
+  function addIngredient(value){
+    const row=$('ingredient-template').content.firstElementChild.cloneNode(true);
+    const product=row.querySelector('.ingredient-product'),unit=row.querySelector('.ingredient-uom');
+    if(value){
+      // An archived item or unit leaves its field blank, so a replacement must be chosen
+      product.value=value.product_global_id;unit.value=value.uom_global_id;
+      row.querySelector('.ingredient-qty').value=number(value.quantity);
+    }
+    product.addEventListener('change',()=>{const base=baseUnits[product.value];if(base&&unitCodes[base])unit.value=base});
+    row.querySelector('.ingredient-remove').addEventListener('click',()=>{row.remove();syncRemove();$('add-ingredient').focus()});
+    lines.append(row);syncRemove();
+    return row;
+  }
+  function openRecipe(id){
+    // Reopening the same recipe keeps unsaved entries
+    if(opened!==id&&!saving){
+      const recipe=recipes[id];
+      opened=id;suggested='';recipeForm.reset();lines.textContent='';
+      recipeForm.querySelectorAll('.select-search').forEach(search=>search.dispatchEvent(new Event('input')));
+      fields.recipe_global_id.value=id;fields.branch_id.value=homeBranch;
+      recipeForm.querySelector('[data-popup-error]').textContent='';
+      $('recipe-popup-title').textContent=recipe?'Edit '+recipe.name:'New Recipe';
+      dialog.querySelector('.form-popup-hint').textContent=recipe?'Saving creates version '+(recipe.version_number+1)+'. Earlier versions stay on record.':'Choose the item this recipe makes, then list its ingredients.';
+      save.textContent=recipe?'Save New Version':'Save Recipe';
+      if(recipe){
+        ['branch_id','name','finished_product_global_id','mode','yield_uom_global_id'].forEach(key=>{fields[key].value=recipe[key]});
+        fields.yield_quantity.value=number(recipe.yield_quantity);
+        recipe.ingredients.forEach(addIngredient);
+      }else addIngredient();
+      showHelp();
+    }
+    dialog.showModal();
+  }
+  document.querySelectorAll('[data-recipe]').forEach(button=>button.addEventListener('click',()=>openRecipe(button.dataset.recipe)));
+  $('add-ingredient').addEventListener('click',()=>addIngredient().querySelector('select').focus());
+  fields.mode.addEventListener('change',showHelp);
+  fields.finished_product_global_id.addEventListener('change',()=>{
+    const product=fields.finished_product_global_id.value,name=productNames[product]||'',base=baseUnits[product];
+    if(!fields.name.value||fields.name.value===suggested){fields.name.value=name;suggested=name}
+    if(base&&unitCodes[base]&&!fields.yield_uom_global_id.value)fields.yield_uom_global_id.value=base;
+  });
+}
+
+// The Back button can restore this page as it was while saving
+addEventListener('pageshow',event=>{if(event.persisted&&saving)location.reload()});
+})();
+</script>

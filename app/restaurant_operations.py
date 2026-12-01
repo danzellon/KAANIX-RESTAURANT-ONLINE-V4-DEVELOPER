@@ -245,8 +245,12 @@ def register_restaurant_operations_routes(app, db, branch_ids, login_required):
         warehouses = db().scalars(select(RestaurantWarehouseConfigProjection).where(
             RestaurantWarehouseConfigProjection.company_id == g.web_user.company_id,
             RestaurantWarehouseConfigProjection.branch_id.in_(allowed), RestaurantWarehouseConfigProjection.is_active.is_(True)).order_by(RestaurantWarehouseConfigProjection.name)).all()
-        operations = db().scalars(select(OnlineInventoryOperation).where(OnlineInventoryOperation.company_id == g.web_user.company_id,
-            OnlineInventoryOperation.branch_id.in_(allowed)).order_by(OnlineInventoryOperation.id.desc()).limit(100)).all()
+        def recent(*filters):
+            return db().scalars(select(OnlineInventoryOperation).where(OnlineInventoryOperation.company_id == g.web_user.company_id,
+                OnlineInventoryOperation.branch_id.in_(allowed), *filters).order_by(OnlineInventoryOperation.id.desc()).limit(100)).all()
+        # Loaded separately so frequent stock entries never push production out of view.
+        production_history = recent(OnlineInventoryOperation.operation_type == "PRODUCTION")
+        stock_history = recent(OnlineInventoryOperation.operation_type != "PRODUCTION")
         products=db().scalars(select(MasterProjection).where(MasterProjection.company_id==g.web_user.company_id,MasterProjection.branch_id.in_(allowed),MasterProjection.entity_type=="PRODUCT",MasterProjection.is_active.is_(True)).order_by(MasterProjection.name)).all()
         uoms=db().scalars(select(RestaurantUomConfigProjection).where(RestaurantUomConfigProjection.company_id==g.web_user.company_id,
             RestaurantUomConfigProjection.branch_id.in_(allowed),RestaurantUomConfigProjection.is_active.is_(True)).order_by(RestaurantUomConfigProjection.name)).all()
@@ -256,12 +260,20 @@ def register_restaurant_operations_routes(app, db, branch_ids, login_required):
             if not recipe.is_current:
                 continue
             ingredients=db().scalars(select(OnlineRecipeVersionIngredient).where(OnlineRecipeVersionIngredient.recipe_version_id==recipe.id).order_by(OnlineRecipeVersionIngredient.sequence)).all()
-            recipe_data[recipe.recipe_global_id]={"recipe_global_id":recipe.recipe_global_id,"name":recipe.name,"branch_id":recipe.branch_id,
+            recipe_data[recipe.recipe_global_id]={"recipe_global_id":recipe.recipe_global_id,"version_global_id":recipe.version_global_id,"version_number":recipe.version_number,"name":recipe.name,"branch_id":recipe.branch_id,
                 "finished_product_global_id":recipe.finished_product_global_id,"yield_quantity":str(recipe.yield_quantity),"yield_uom_global_id":recipe.yield_uom_global_id,
                 "mode":recipe.mode,"ingredients":[{"product_global_id":x.product_global_id,"quantity":str(x.quantity),"uom_global_id":x.uom_global_id} for x in ingredients]}
         warehouse_names={row.warehouse_global_id:row.name for row in warehouses}
+        # Includes archived items, so history and older recipes keep their names.
+        product_names=dict(db().execute(select(MasterProjection.global_id,MasterProjection.name).where(
+            MasterProjection.company_id==g.web_user.company_id,MasterProjection.entity_type=="PRODUCT")).all())
+        warehouse_branches=[row.branch_id for row in warehouses]
+        can_write=g.web_user.role in {"OWNER","ADMIN","MANAGER"} and g.web_user.permission_preset not in {"ACCOUNTANT","READ_ONLY","CASHIER"}
         return render_template("restaurant_operations.html", recipes=recipes, warehouses=warehouses, warehouse_names=warehouse_names,
-            operations=operations,products=products,branches=branches,uoms=uoms,recipe_data=recipe_data)
+            production_history=production_history,stock_history=stock_history,products=products,product_names=product_names,
+            branches=branches,branch_names={row.id:row.name for row in branches},uoms=uoms,recipe_data=recipe_data,can_write=can_write,
+            recipe_names={row.version_global_id:row for row in recipes},
+            can_move_stock=any(warehouse_branches.count(branch)>1 for branch in set(warehouse_branches)))
 
     @app.post("/api/restaurant/warehouses")
     @write_required
@@ -283,6 +295,29 @@ def register_restaurant_operations_routes(app, db, branch_ids, login_required):
                 revision_event_id=command, created_at_utc=stamp, updated_at_utc=stamp)
             db().add(row); db().commit(); return jsonify(id=row.id, warehouse_global_id=gid, already_completed=False), 201
         except (ValueError, IntegrityError) as exc: return fail(exc)
+
+    @app.post("/api/restaurant/uoms")
+    @write_required
+    def create_uom():
+        try:
+            p = request.get_json() or {}; command = _uuid(p.get("command_id")); branch = int(p.get("branch_id"))
+            if branch not in branch_ids(g.web_user): abort(403)
+            prior = db().scalar(select(RestaurantUomConfigProjection).where(RestaurantUomConfigProjection.company_id == g.web_user.company_id,
+                RestaurantUomConfigProjection.revision_event_id == command))
+            if prior: return jsonify(id=prior.id, uom_global_id=prior.uom_global_id, already_completed=True)
+            name = str(p.get("name") or "").strip()[:120]; code = str(p.get("code") or "").strip().upper()[:80]
+            dimension = str(p.get("dimension") or "").strip().upper()
+            if not name or not code: raise ValueError("Unit name and short code are required")
+            if dimension not in {"COUNT", "WEIGHT", "VOLUME", "LENGTH"}: raise ValueError("Choose what the unit measures")
+            if db().scalar(select(RestaurantUomConfigProjection.id).where(RestaurantUomConfigProjection.company_id == g.web_user.company_id,
+                RestaurantUomConfigProjection.branch_id == branch, func.lower(RestaurantUomConfigProjection.code) == code.lower()).limit(1)):
+                raise ValueError("A unit with this short code already exists")
+            gid = str(uuid.uuid4()); stamp = now_utc()
+            row = RestaurantUomConfigProjection(company_id=g.web_user.company_id, branch_id=branch, uom_global_id=gid,
+                name=name, code=code, dimension=dimension, is_active=True, revision_updated_at_utc=stamp,
+                revision_event_id=command, created_at_utc=stamp, updated_at_utc=stamp)
+            db().add(row); db().commit(); return jsonify(id=row.id, uom_global_id=gid, already_completed=False), 201
+        except (TypeError, ValueError, IntegrityError) as exc: return fail(exc)
 
     @app.post("/api/restaurant/recipes")
     @write_required
@@ -384,7 +419,9 @@ def register_restaurant_operations_routes(app, db, branch_ids, login_required):
         if wh.is_default:scope=or_(scope,StockMovement.warehouse_global_id.is_(None))
         rows=db().execute(select(StockMovement.product_global_id,func.sum(StockMovement.quantity_delta)).where(StockMovement.company_id==g.web_user.company_id,StockMovement.branch_id==wh.branch_id,scope).group_by(StockMovement.product_global_id)).all();items=[]
         for gid,quantity in rows:
-            product=_product(db(),g.web_user.company_id,gid);minimum=Decimal(str((product.attributes or {}).get("min_stock") or 0));amount=Decimal(quantity or 0);items.append({"product_global_id":gid,"product_name":product.name,"quantity":str(amount),"status":"OUT" if amount<=0 else ("LOW" if amount<=minimum else "IN_STOCK")})
+            try:product=_product(db(),g.web_user.company_id,gid)
+            except ValueError:continue  # Archived items must not stop the rest from loading
+            minimum=Decimal(str((product.attributes or {}).get("min_stock") or 0));amount=Decimal(quantity or 0);items.append({"product_global_id":gid,"product_name":product.name,"quantity":str(amount),"status":"OUT" if amount<=0 else ("LOW" if amount<=minimum else "IN_STOCK")})
         return jsonify(items=items)
 
     @app.get("/api/restaurant/stock-history")
