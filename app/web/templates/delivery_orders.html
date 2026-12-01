@@ -6,7 +6,7 @@
 <div class="delivery-head-actions">
 {% if can('delivery.handover') %}<button type="button" class="app-button app-button--secondary" data-open-dialog="cash-dialog">{{ icon('receipt') }}Rider cash</button>{% endif %}
 {% if can('delivery.manage') %}<button type="button" class="app-button app-button--secondary" data-open-dialog="zone-dialog">{{ icon('bike') }}Delivery zones</button>{% endif %}
-{% if can('delivery.edit') %}<button type="button" class="app-button app-button--primary" data-open-dialog="delivery-dialog">New delivery order</button>{% endif %}
+{% if can('delivery.edit') %}<button type="button" class="app-button app-button--primary" data-open-dialog="delivery-dialog">{{ icon('plus') }}New delivery order</button>{% endif %}
 </div></div>
 
 <section class="panel delivery-board">
@@ -51,10 +51,10 @@
 <label class="wide">Delivery address<textarea id="delivery-address" maxlength="500" rows="2" required></textarea></label>
 <label>Rider<select id="delivery-rider" required><option value="">Select a rider</option>{% for rider in riders %}<option value="{{ rider.id }}" data-branches="{{ rider_grants.get(rider.id,[])|join(',') }}">{{ rider.display_name }}{% if rider.mobile_number %} · {{ rider.mobile_number }}{% endif %}</option>{% endfor %}</select></label>
 <label>Delivery zone (optional)<select id="delivery-zone"><option value="">No delivery zone</option>{% for zone in zones %}<option value="{{ zone.id }}" data-branches="{{ zone.branch_id }}">{{ zone.name }} · {{ currency_symbol }} {{ money(zone.fee) }}</option>{% endfor %}</select></label></div>
-<div id="delivery-no-rider" class="delivery-notice" hidden><span><b>No rider is available for this branch.</b> Every delivery needs one. {% if can('users.manage') %}Add a user with the Rider role, then come back here. The list updates by itself.{% else %}Ask an administrator to add one.{% endif %}</span>{% if can('users.manage') %}<a class="app-button app-button--secondary" href="{{ url_for('users_page') }}" target="_blank" rel="noopener">Add rider (new tab)</a>{% endif %}</div>
-<details class="delivery-notes"><summary>{{ icon('sticky-note') }}Add order notes</summary><textarea id="delivery-notes" maxlength="1000" rows="2" aria-label="Order notes"></textarea></details>
+<div id="delivery-no-rider" class="delivery-notice" hidden><span><b>No rider is available for this branch.</b> Every delivery needs one. {% if can('users.manage') %}Add a user with the Rider role, then come back here. The list updates by itself.{% else %}Ask an administrator to add one.{% endif %}</span>{% if can('users.manage') %}<a class="app-button app-button--secondary" href="{{ url_for('users_page') }}" target="_blank" rel="noopener">{{ icon('plus') }}Add rider (new tab)</a>{% endif %}</div>
+<details class="delivery-notes"><summary>{{ icon('plus') }}Add order notes</summary><textarea id="delivery-notes" maxlength="1000" rows="2" aria-label="Order notes"></textarea></details>
 <p id="delivery-result" class="checkout-error" role="alert"></p>
-<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="delivery-dialog">Cancel</button><button type="submit" class="app-button app-button--primary" id="create-delivery">{{ 'Create & add items' if can_open else 'Create order' }}{{ icon('arrow-right') }}</button></div>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="delivery-dialog">Cancel</button><button type="submit" class="app-button app-button--primary" id="create-delivery">{{ icon('plus') }}{{ 'Create & add items' if can_open else 'Create order' }}</button></div>
 </form></dialog>
 {% endif %}
 

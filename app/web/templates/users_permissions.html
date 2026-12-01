@@ -33,7 +33,7 @@
 </details>
 {% endmacro %}
 
-<div class="page-head"><div><p class="eyebrow">TEAM ACCESS</p><h1>Users &amp; Permissions</h1><p>Add your team, choose their role and locations, and control what they can do.</p></div><button type="button" class="app-button app-button--primary" data-team-action="add">{{ icon('user-plus') }}Add team member</button></div>
+<div class="page-head"><div><p class="eyebrow">TEAM ACCESS</p><h1>Users &amp; Permissions</h1><p>Add your team, choose their role and locations, and control what they can do.</p></div><button type="button" class="app-button app-button--primary" data-team-action="add">{{ icon('plus') }}Add team member</button></div>
 
 <form class="panel filter-bar"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Name, email, username or mobile" aria-label="Search team members"><select name="role" aria-label="Filter by role"><option value="">All roles</option>{% for role,label in roles.items() %}<option value="{{ role }}" {{ 'selected' if request.args.get('role')==role }}>{{ label }}</option>{% endfor %}</select><select name="status" aria-label="Filter by status"><option value="">All statuses</option><option value="active" {{ 'selected' if request.args.get('status')=='active' }}>Active</option><option value="inactive" {{ 'selected' if request.args.get('status')=='inactive' }}>Inactive</option></select><button>Search</button><a href="{{ url_for('users_page') }}">Clear</a></form>
 
@@ -80,7 +80,7 @@
 <h3>3. Role and locations</h3>
 {{ access_fields('add') }}
 <p class="checkout-error" data-form-error role="alert"></p>
-<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="team-add">Cancel</button><button type="submit" class="app-button app-button--primary">Add team member</button></div>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="team-add">Cancel</button><button type="submit" class="app-button app-button--primary">{{ icon('plus') }}Add team member</button></div>
 </form></dialog>
 
 <dialog id="team-edit" class="dialog-form team-dialog" aria-labelledby="team-edit-title">
