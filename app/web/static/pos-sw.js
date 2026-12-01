@@ -1,4 +1,4 @@
-const CACHE='kaanix-pos-shell-2026-10-15-1';
+const CACHE='kaanix-pos-shell-2026-10-15-1-discount';
 const SHELL=['/offline-pos-shell','/static/theme.css','/static/dashboard.css','/static/sidebar.css','/static/offline-pos.js','/static/offline-shell.js','/static/manifest.json','/static/vendor/poppins/poppins-latin-400-normal.woff2','/static/vendor/poppins/poppins-latin-500-normal.woff2','/static/vendor/poppins/poppins-latin-600-normal.woff2','/static/vendor/poppins/poppins-latin-700-normal.woff2'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

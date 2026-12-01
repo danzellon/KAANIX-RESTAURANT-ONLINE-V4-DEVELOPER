@@ -591,7 +591,7 @@ def create_web_app(engine=None, environment=None, session_secret=None):
         tables=db().scalars(select(OnlineRestaurantTable).where(OnlineRestaurantTable.company_id==g.web_user.company_id,OnlineRestaurantTable.branch_id==branch_id,OnlineRestaurantTable.is_active.is_(True),OnlineRestaurantTable.floor_id.in_(floor_ids)).order_by(OnlineRestaurantTable.name)).all() if floor_ids else []
         active=db().scalars(select(OnlineDineOrder).where(OnlineDineOrder.company_id==g.web_user.company_id,OnlineDineOrder.branch_id==branch_id,OnlineDineOrder.status!="CLOSED")).all()
         orders={row.table_id:row for row in active};floor_names={row.id:row.name for row in floors}
-        return jsonify([{"id":table.id,"name":table.name,"code":table.code,"seats":table.seats,"floor":floor_names.get(table.floor_id,""),"status":"OCCUPIED" if table.id in orders else "AVAILABLE","order_id":orders[table.id].id if table.id in orders else None,"order_number":orders[table.id].order_number if table.id in orders else None,"selected":False} for table in tables])
+        return jsonify([{"id":table.id,"name":table.name,"code":table.code,"seats":table.seats,"floor":floor_names.get(table.floor_id,""),"status":"OCCUPIED" if table.id in orders else "AVAILABLE","order_id":orders[table.id].id if table.id in orders else None,"order_number":orders[table.id].order_number if table.id in orders else None,"order_version":orders[table.id].version if table.id in orders else None,"selected":False} for table in tables])
 
     @app.post("/api/pos/sales")
     @pos_required

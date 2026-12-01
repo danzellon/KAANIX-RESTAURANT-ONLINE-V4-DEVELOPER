@@ -162,9 +162,7 @@ details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align
     display: none !important;
 }
 
-#open-discount,
-#line-discount,
-.line-discount-trigger {
+#open-discount {
     border: 2px solid #c91d37 !important;
     background: #ffffff !important;
     color: #111111 !important;
@@ -172,9 +170,7 @@ details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align
     outline: none;
 }
 
-#open-discount:hover,
-#line-discount:hover,
-.line-discount-trigger:hover {
+#open-discount:hover {
     background: #fde8ec !important;
     border-color: #c91d37 !important;
 }
@@ -254,14 +250,13 @@ details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align
     border-radius: 6px !important;
 }
 
-/* Compact Discount and Line Item Discount buttons */
+/* Compact Discount button */
 .discount-compact {
     gap: 7px !important;
     margin: 5px 0 !important;
 }
 
-#open-discount,
-#line-discount {
+#open-discount {
     min-height: 32px !important;
     height: 32px !important;
     padding: 5px 10px !important;
@@ -273,274 +268,19 @@ details.panel>.form-grid{grid-template-columns:repeat(4,minmax(120px,1fr));align
     box-shadow: none !important;
 }
 
-/* Restaurant-7: compact Split Payment popup */
-#split-modal .split-dialog {
-    width: min(580px, calc(100vw - 24px)) !important;
-    max-height: calc(100dvh - 20px) !important;
-    padding: 18px !important;
-    overflow-y: auto;
-}
-#split-modal .split-row {
-    gap: 6px !important;
-    margin: 5px 0 !important;
-}
-#split-modal .split-row input,
-#split-modal .split-row select,
-#split-modal .split-row button {
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 5px 8px !important;
-    font-size: 12px !important;
-}
-#split-modal .split-keypad {
-    gap: 6px !important;
-    margin: 8px 0 !important;
-}
-#split-modal .split-keypad button {
-    min-height: 38px !important;
-    height: 38px !important;
-    font-size: 15px !important;
-}
-
-/* Restaurant-7: compact Apply Discount popup */
-#discount-dialog {
-    width: min(420px, calc(100vw - 20px)) !important;
-    max-height: calc(100dvh - 20px) !important;
-    padding: 16px !important;
-}
-#discount-dialog .discount-presets,
-#discount-dialog .discount-kind {
-    gap: 6px !important;
-    margin: 7px 0 !important;
-}
-#discount-dialog .discount-presets button,
-#discount-dialog .discount-kind button {
-    min-height: 34px !important;
-    padding: 5px 8px !important;
-    font-size: 12px !important;
-}
-#discount-dialog .numeric-keypad {
-    gap: 5px !important;
-    margin: 7px 0 !important;
-}
-#discount-dialog .numeric-keypad button {
-    min-height: 38px !important;
-    height: 38px !important;
-    padding: 4px !important;
-    font-size: 15px !important;
-}
-#discount-dialog #discount-entry {
-    min-height: 38px !important;
-    height: 38px !important;
-    font-size: 17px !important;
-}
-#discount-dialog .discount-preview {
-    padding: 7px 10px !important;
-    gap: 4px !important;
-}
-
-/* Restaurant-7: Split Payment spacing and red buttons */
-#split-add {
-    margin-top: 12px !important;
-    margin-bottom: 12px !important;
-    min-height: 36px !important;
-    padding: 7px 12px !important;
-    background: #c91d37 !important;
+/* Restaurant-7: primary (red) Use Allocations button */
+#split-modal #split-save,
+#split-dialog #sp-save {
+    background: var(--primary) !important;
     color: #ffffff !important;
-    border: 1px solid #c91d37 !important;
+    border: 1px solid var(--primary) !important;
     border-radius: 8px !important;
 }
 
-#split-modal .split-keypad button {
-    background: #c91d37 !important;
-    color: #ffffff !important;
-    border: 1px solid #c91d37 !important;
-    border-radius: 8px !important;
-}
-
-#split-add:hover,
-#split-modal .split-keypad button:hover {
-    background: #a9162d !important;
-    border-color: #a9162d !important;
-}
-
-/* Restaurant-7: green Use Allocations button */
-#split-modal #split-apply,
-#split-modal #sp-apply {
-    background: #168653 !important;
-    color: #ffffff !important;
-    border: 1px solid #168653 !important;
-    border-radius: 8px !important;
-}
-
-#split-modal #split-apply:hover,
-#split-modal #sp-apply:hover {
-    background: #116b42 !important;
-}
-
-/* Restaurant-7: consistent discount popup colors */
-#discount-dialog .numeric-keypad button,
-#discount-dialog .discount-presets button,
-#discount-dialog .discount-kind button {
-    background: #c91d37 !important;
-    color: #ffffff !important;
-    border: 1px solid #c91d37 !important;
-    border-radius: 7px !important;
-}
-
-#discount-dialog .numeric-keypad button:hover,
-#discount-dialog .discount-presets button:hover,
-#discount-dialog .discount-kind button:hover,
-#discount-dialog .discount-kind button.active {
-    background: #a9162d !important;
-    color: #ffffff !important;
-    border-color: #a9162d !important;
-}
-
-#discount-dialog #discount-apply {
-    background: #168653 !important;
-    color: #ffffff !important;
-    border: 1px solid #168653 !important;
-    border-radius: 7px !important;
-}
-
-#discount-dialog #discount-apply:hover {
-    background: #116b42 !important;
-}
-
-#discount-dialog #discount-remove {
-    background: #ffffff !important;
-    color: #c91d37 !important;
-    border: 1px solid #c91d37 !important;
-    border-radius: 7px !important;
-}
-
-/* Restaurant-7: spacing above discount keypad */
-#discount-dialog #discount-keypad {
-    margin-top: 18px !important;
-}
-
-/* Restaurant-7: green Use Allocations button */
-#split-modal #split-save {
-    background: #168653 !important;
-    color: #ffffff !important;
-    border: 1px solid #168653 !important;
-    border-radius: 8px !important;
-}
-
-#split-modal #split-save:hover {
-    background: #116b42 !important;
-    border-color: #116b42 !important;
-}
-
-/* Restaurant-7: extra space below Discount Value */
-#discount-dialog #discount-keypad {
-    margin-top: 24px !important;
-}
-
-/* Restaurant-7: force spacing below Discount Value input */
-#discount-dialog #discount-entry {
-    margin-bottom: 18px !important;
-}
-
-#discount-dialog #discount-keypad {
-    margin-top: 0 !important;
-}
-
-/* Restaurant-7: spacing between Discount Value and keypad */
-#discount-dialog label:has(#discount-entry) {
-    display: block !important;
-    margin-bottom: 20px !important;
-}
-
-/* Restaurant-7: Discount Value label left, compact field right */
-#discount-dialog label:has(#discount-entry) {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 12px !important;
-    margin: 8px 0 12px !important;
-}
-
-#discount-dialog #discount-entry {
-    width: 145px !important;
-    max-width: 45% !important;
-    flex: 0 0 145px !important;
-    min-height: 34px !important;
-    height: 34px !important;
-    margin: 0 !important;
-    padding: 5px 10px !important;
-    font-size: 15px !important;
-    text-align: right !important;
-}
-
-/* Restaurant-7: centered compact Discount Value row */
-#discount-dialog label:has(#discount-entry) {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 12px !important;
-    margin: 8px 0 14px !important;
-}
-
-#discount-dialog #discount-entry {
-    width: 115px !important;
-    max-width: 115px !important;
-    flex: 0 0 115px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    margin: 0 !important;
-}
-
-/* Restaurant-7: balanced discount field spacing */
-#discount-dialog label:has(#discount-entry) {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 10px !important;
-    margin: 14px 0 14px !important;
-}
-
-#discount-dialog #discount-entry {
-    width: 115px !important;
-    max-width: 115px !important;
-    flex: 0 0 115px !important;
-    margin: 0 !important;
-}
-
-/* Remove excessive gap before keypad */
-#discount-dialog #discount-keypad {
-    margin-top: 0 !important;
-}
-
-/* Distinguish discount type selection from keypad */
-#discount-dialog .discount-kind button {
-    background: #ffffff !important;
-    color: #c91d37 !important;
-    border: 1px solid #c91d37 !important;
-    border-radius: 7px !important;
-}
-
-#discount-dialog .discount-kind button.active,
-#discount-dialog .discount-kind button[aria-pressed="true"] {
-    background: #a9162d !important;
-    color: #ffffff !important;
-    border-color: #a9162d !important;
-}
-
-#discount-dialog .discount-kind button:hover {
-    background: #fde8ec !important;
-    color: #a9162d !important;
-}
-
-/* Restaurant-7: equal spacing around Discount Value */
-#discount-dialog label:has(#discount-entry) {
-    margin-top: 22px !important;
-    margin-bottom: 22px !important;
-}
-
-#discount-dialog #discount-keypad {
-    margin-top: 0 !important;
+#split-modal #split-save:hover,
+#split-dialog #sp-save:hover {
+    background: color-mix(in srgb,var(--primary) 85%,#000) !important;
+    border-color: color-mix(in srgb,var(--primary) 85%,#000) !important;
 }
 
 /* Restaurant-7: consistent Inter typography */
@@ -1280,6 +1020,7 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .checkout-footer .bill-totals{margin-top:8px;padding:6px 0 4px;font-size:13px;line-height:1.45}
 .checkout-footer .grand-total{padding-top:2px;font-size:20px}
 .checkout-footer .complete-sale{min-height:46px;margin-top:4px;font-size:17px;border-radius:11px}
+#open-order.complete-sale{background:var(--primary);box-shadow:0 8px 22px color-mix(in srgb,var(--primary) 25%,transparent)}
 .checkout-footer .checkout-error:empty{display:none}
 
 .kds-sound-toggle[hidden]{display:none}
@@ -1342,8 +1083,16 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 .order-item-remove:hover:not(:disabled),.order-item-remove:focus-visible{background:var(--primary);color:#fff}
 .order-item-remove:disabled{opacity:.55;cursor:not-allowed}
 .order-item-remove .i{width:16px;height:16px}
-@media(pointer:coarse){.order-item-remove{width:44px;height:44px}}
+.order-item-qty{display:flex;flex:none;align-items:center;gap:4px}
+.order-item-qty b{min-width:26px;text-align:center}
+.order-item-qty button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:0!important;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink);cursor:pointer}
+.order-item-qty button:hover:not(:disabled),.order-item-qty button:focus-visible{border-color:var(--primary);color:var(--primary-strong)}
+.order-item-qty button:disabled{opacity:.45;cursor:not-allowed}
+.order-item-qty .i{width:16px;height:16px}
+@media(pointer:coarse){.order-item-remove,.order-item-qty button{width:44px;height:44px}}
+@media(max-width:560px){.order-items>div{flex-wrap:wrap}.order-items>div>span{flex-basis:100%}.order-items>div>b{flex:1;text-align:right}}
 .order-items b{flex:none}
+.order-items>div>b{min-width:92px;text-align:right}
 .order-items-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .order-items-head h3{margin:0}
 .order-items-head button{min-height:36px;padding:0 4px;border:0;background:transparent;color:var(--primary-strong);font-size:13px;font-weight:600;cursor:pointer}
@@ -1822,4 +1571,71 @@ body[data-embed] .dine-order-header{margin-bottom:var(--space-3)}
 @media(max-width:640px){
   .content:not(:has(.pos-shell)) .form-popup--recipe .ingredient-row{grid-template-columns:1fr 1fr var(--field-h)}
   .form-popup--recipe .ingredient-row label:first-child{grid-column:1/-1}
+}
+
+/* --- Discount popup (Quick Sale, order page, offline POS) ----------------- */
+#discount-dialog{box-sizing:border-box;width:min(380px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:16px;overflow:auto}
+#discount-dialog>.panel-head{position:static;margin:0 0 10px;padding:0;border:0}
+#discount-dialog .discount-kind{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 10px;padding:4px;border-radius:var(--radius);background:var(--surface-hover)}
+#discount-dialog .discount-kind button{min-height:38px;padding:0 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;box-shadow:none}
+#discount-dialog .discount-kind button.active{background:var(--surface);color:var(--primary);box-shadow:var(--shadow)}
+#discount-dialog .discount-display{display:flex;align-items:center;justify-content:flex-end;gap:8px;height:60px;margin:0 0 8px;padding:0 14px;border:1px solid transparent;border-radius:var(--radius);background:var(--surface-hover);cursor:text}
+#discount-dialog .discount-display:focus-within{border-color:var(--primary)}
+#discount-unit{color:var(--muted);font-size:14px;font-weight:600}
+#discount-dialog #discount-entry{field-sizing:content;flex:0 1 auto;width:auto;min-width:1ch;max-width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:28px;font-weight:700;text-align:right;box-shadow:none}
+#discount-dialog #discount-entry::placeholder{color:var(--ink);opacity:1}
+#discount-dialog .discount-presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+#discount-dialog .discount-presets:empty{display:none}
+#discount-dialog .discount-presets button{flex:1 1 64px;min-height:36px;padding:0 8px;border:1px solid var(--line-strong,var(--line));border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;box-shadow:none}
+#discount-dialog .discount-presets button.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-strong)}
+#discount-dialog #discount-error{margin:0 0 8px;font-size:12.5px}
+#discount-dialog .numeric-keypad{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+#discount-dialog .numeric-keypad button{min-height:50px;padding:0;border:0;border-radius:var(--radius);background:var(--surface-hover);color:var(--ink);font-size:18px;font-weight:700;box-shadow:none}
+#discount-dialog .numeric-keypad button:active{background:var(--line-strong,var(--line))}
+@media(hover:hover){#discount-dialog .numeric-keypad button:hover{background:var(--line)}}
+#discount-dialog button .i{flex:none;width:20px;height:20px;pointer-events:none}
+#discount-dialog button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+#discount-dialog .discount-preview{display:grid;gap:2px;margin:10px 0;padding:0 2px;border:0;background:none;font-size:13px}
+#discount-dialog .discount-preview>div:last-child{margin-top:4px;padding-top:6px;font-size:16px;font-weight:600}
+#discount-dialog .discount-footer{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px}
+#discount-dialog .discount-footer button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:0;padding:0 12px;border-radius:var(--radius);font-size:14px;font-weight:600}
+#discount-dialog #discount-clear{border:1px solid var(--line-strong,var(--line));background:var(--surface);color:var(--ink)}
+#discount-dialog #discount-apply:disabled{opacity:.5;cursor:not-allowed}
+#discount-dialog #discount-remove{width:100%;min-height:36px;margin-top:8px;padding:0;border:0;background:transparent;color:var(--danger);font-size:13px;box-shadow:none}
+@media(max-height:700px){
+  #discount-dialog{padding:12px}
+  #discount-dialog>.panel-head{margin-bottom:4px}
+  #discount-dialog .discount-display{height:44px}
+  #discount-dialog .numeric-keypad{gap:6px}
+  #discount-dialog .numeric-keypad button{min-height:38px}
+  #discount-dialog .discount-footer button{min-height:44px}
+  #discount-dialog .discount-preview{margin:6px 0}
+  #discount-dialog #discount-remove{min-height:28px;margin-top:2px}
+}
+
+/* --- Split payment popup (Quick Sale, order page): matches Discount -------- */
+:is(#split-modal .split-dialog,#split-dialog){box-sizing:border-box;width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:16px;overflow:auto}
+#split-modal{grid-template-columns:minmax(0,1fr);justify-items:center;padding:8px}
+#split-modal .split-dialog{width:min(560px,100%)}
+@media(min-width:601px){:is(#split-modal,#split-dialog) .split-row{grid-template-columns:1fr .8fr 1.35fr 40px}}
+:is(#split-modal,#split-dialog) .split-row{gap:8px;margin:0 0 8px}
+:is(#split-modal,#split-dialog) .split-row :is(input,select,button){height:40px;min-height:40px;margin:0;padding:0 10px;font-size:13px}
+:is(#split-modal,#split-dialog) .split-row button{display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line-strong,var(--line));border-radius:var(--radius-sm);background:var(--surface);color:var(--muted);box-shadow:none}
+:is(#split-modal,#split-dialog) .split-row button:hover{border-color:var(--danger);color:var(--danger)}
+:is(#split-modal #split-add,#split-dialog #sp-add){min-height:40px;margin:4px 0 0;padding:0 14px;border:1px solid var(--line-strong,var(--line));border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;box-shadow:none}
+:is(#split-modal #split-add,#split-dialog #sp-add):hover{border-color:var(--primary);color:var(--primary-strong)}
+:is(#split-modal,#split-dialog) .split-keypad{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+:is(#split-modal,#split-dialog) .split-keypad button{min-height:50px;padding:0;border:0;border-radius:var(--radius);background:var(--surface-hover);color:var(--ink);font-size:18px;font-weight:700;box-shadow:none}
+:is(#split-modal,#split-dialog) .split-keypad :is([data-key="0"],[data-key="."]){grid-column:span 2}
+:is(#split-modal,#split-dialog) .split-keypad [data-key="clear"]{font-size:14px;font-weight:600}
+:is(#split-modal,#split-dialog) .split-keypad button:active{background:var(--line-strong,var(--line))}
+@media(hover:hover){:is(#split-modal,#split-dialog) .split-keypad button:hover:not(:active){background:var(--line);color:var(--ink)}}
+:is(#split-modal,#split-dialog) button .i{flex:none;pointer-events:none}
+:is(#split-modal,#split-dialog) .split-keypad .i{width:20px;height:20px}
+:is(#split-modal,#split-dialog) button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+#split-modal #split-save{width:100%;min-height:48px}
+@media(max-height:700px){
+  :is(#split-modal,#split-dialog) .split-keypad{gap:6px;margin:8px 0}
+  :is(#split-modal,#split-dialog) .split-keypad button{min-height:38px}
+  #split-modal #split-save{min-height:44px}
 }
