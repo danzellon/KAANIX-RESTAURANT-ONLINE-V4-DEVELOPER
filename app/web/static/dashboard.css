@@ -1241,9 +1241,10 @@ body:has(#record-refund) #refund-result{grid-column:1/-1;margin:0 0 var(--space-
 
 /* Kitchen & Warehouse Operations */
 .ops-jump{display:flex;flex-wrap:wrap;gap:8px}
-.ops-jump a{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink)!important;font-size:13px;font-weight:500;text-decoration:none}
-.ops-jump a:hover{border-color:var(--primary);color:var(--primary-strong)!important}
-.ops-jump .i{width:16px;height:16px;color:var(--muted)}
+.ops-jump a{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid #c91d37;border-radius:999px;background:#c91d37;color:#fff!important;font-size:13px;font-weight:500;text-decoration:none}
+.ops-jump a:hover{border-color:#b71f32;background:#b71f32;color:#fff!important}
+.ops-jump a:focus-visible{outline:3px solid color-mix(in srgb,#c91d37 40%,transparent);outline-offset:2px}
+.ops-jump .i{width:16px;height:16px;color:#fff}
 .ops-overview{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:var(--space-5);margin-bottom:var(--space-5)}
 .ops-overview>.panel{margin:0}
 .ops-overview table,#history table{min-width:0}
