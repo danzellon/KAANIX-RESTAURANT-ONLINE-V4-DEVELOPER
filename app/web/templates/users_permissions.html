@@ -1,8 +1,267 @@
 {% extends 'base.html' %}{% block title %}Users & Permissions · KAANIX{% endblock %}{% block content %}
-<div class="page-head"><div><p class="eyebrow">TEAM ACCESS</p><h1>Users &amp; Permissions</h1><p>Create staff accounts, assign restaurant roles and locations, or customize individual access.</p></div><a class="action-button" href="#create-user">+ Add team member</a></div>
-<form class="panel filter-bar"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Name, email, username or mobile"><select name="role"><option value="">All roles</option>{% for role,label in roles.items() %}<option value="{{ role }}" {{ 'selected' if request.args.get('role')==role }}>{{ label }}</option>{% endfor %}</select><select name="status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select><button>Search</button></form>
-<section class="user-list">{% for user in result.rows %}<article class="panel user-card"><div class="user-card-head"><div><h2>{{ user.display_name }}</h2><p>{{ user.email }}{% if user.username %} · {{ user.username }}{% endif %}</p></div><span class="status">{{ 'Active' if user.is_active else 'Inactive' }}</span></div>
-<form class="user-access-form" method="post" action="{{ url_for('edit_user',user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Name<input name="display_name" value="{{ user.display_name }}"></label><label>Mobile number (optional)<input name="mobile_number" type="tel" maxlength="40" value="{{ user.mobile_number or '' }}" autocomplete="tel"></label><label>Role<select name="role">{% for role,label in roles.items() %}<option value="{{ role }}" {{ 'selected' if user.role==role }}>{{ label }}</option>{% endfor %}</select></label><label>Compatibility preset<select name="permission_preset">{% for preset in presets %}<option {{ 'selected' if user.permission_preset==preset }}>{{ preset }}</option>{% endfor %}</select><small>Existing accounts retain their preset.</small></label><div class="user-branches"><strong>Locations</strong><label class="check"><input type="checkbox" name="all_branches" value="1" {{ 'checked' if user.all_branches }}> All locations</label>{% for branch in branches %}<label class="check"><input type="checkbox" name="branch_id" value="{{ branch.id }}" {{ 'checked' if branch.id in grants.get(user.id,()) }}> {{ branch.name }}</label>{% endfor %}</div><div class="form-actions"><button class="primary">Save access</button></div></form>
-<div class="user-card-foot"><span>Last sign-in: {{ user.last_login_at_utc or 'Never' }}{% if user.permission_overrides %} · <strong>Customized</strong>{% endif %}</span><a class="app-button app-button--secondary" href="{{ url_for('user_permissions',user_id=user.id) }}">Customize Permissions</a>{% if user.id!=current_user.id %}<form class="inline" method="post" action="{{ url_for('toggle_user',user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="app-button {{ 'app-button--danger' if user.is_active else 'app-button--secondary' }}">{{ 'Deactivate' if user.is_active else 'Reactivate' }}</button></form><form class="reset-user-password" method="post" action="{{ url_for('reset_password',user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="password" type="password" minlength="12" placeholder="New temporary password" aria-label="New temporary password"><button>Reset password</button></form>{% endif %}</div></article>{% else %}<section class="panel empty">No team members match this search.</section>{% endfor %}</section>{% include '_pagination.html' %}
-<section id="create-user" class="panel inventory-form"><h2>Add team member</h2><p>Create a secure account and assign only the access needed for this person.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="form-grid"><label>Full name<input name="display_name" required></label><label>Username<input name="username" required></label><label>Email<input name="email" type="email" required></label><label>Mobile number (optional)<input name="mobile_number" type="tel" maxlength="40" autocomplete="tel"></label><label>Role<select name="role">{% for role,label in roles.items() %}<option value="{{ role }}">{{ label }}</option>{% endfor %}</select></label><label>Compatibility preset<select name="permission_preset">{% for preset in presets %}<option>{{ preset }}</option>{% endfor %}</select></label><label>Temporary password<input name="password" type="password" minlength="12" required></label></div><div class="user-branches"><strong>Locations</strong><label class="check"><input type="checkbox" name="all_branches" value="1"> All locations</label>{% for branch in branches %}<label class="check"><input type="checkbox" name="branch_id" value="{{ branch.id }}"> {{ branch.name }}</label>{% endfor %}</div><div class="form-actions"><button class="primary">Create team member</button></div></form></section>
-{% endblock %}
+{% set is_owner = current_user.role=='OWNER' %}
+{% set admin_roles = ('OWNER','ADMIN') %}
+{% set role_hints = {
+  'OWNER':'Always has full access to everything.',
+  'ADMIN':'Full access, including users, branches and settings.',
+  'MANAGER':'Everything except users, branches and data import.',
+  'CASHIER':'POS checkout, dine-in, delivery, POS sessions and customers.',
+  'WAITER':'Tables, dine-in orders and the kitchen display.',
+  'RIDER':'Delivery orders and cash collection.',
+  'KITCHEN':'Kitchen display and tickets. Can view recipes and production.',
+  'ACCOUNTANT':'Sales, customer and vendor payments, expenses and reports.',
+  'INVENTORY':'Products, stock, recipes, production and purchases.',
+  'VIEWER':'Can view sales, products, customers, purchases and reports.'} %}
+{% set preset_labels = {
+  'ROLE_DEFAULT':'None (use role permissions)',
+  'CASHIER':'Cashier screens only',
+  'STORE_MANAGER':'Store manager (legacy)',
+  'ACCOUNTANT':'Accountant (cannot save changes)',
+  'READ_ONLY':'Read only (cannot save changes)'} %}
+{% macro access_fields(prefix) %}
+<div class="form-grid">
+<label class="wide">Role<select name="role" data-searchable="false" aria-describedby="{{ prefix }}-role-hint" required>{% if prefix=='add' %}<option value="">Select a role</option>{% endif %}{% for role,label in roles.items() if role!='OWNER' or is_owner %}<option value="{{ role }}" data-hint="{{ role_hints.get(role,'') }}">{{ label }}</option>{% endfor %}</select><small id="{{ prefix }}-role-hint" class="team-hint" data-role-hint aria-live="polite"></small></label>
+<fieldset class="team-locations"><legend>Locations</legend>
+<p class="team-hint" data-admin-note hidden>Owners and administrators can use every location.</p>
+<div data-location-fields>
+<label class="check"><input type="checkbox" name="all_branches" value="1"> All locations</label>
+<div class="team-branches" data-branch-list>{% for branch in branches %}<label class="check"><input type="checkbox" name="branch_id" value="{{ branch.id }}" {{ 'checked' if prefix=='add' and branches|length==1 }}> {{ branch.name }}{% if not branch.is_active %} (archived){% endif %}</label>{% endfor %}</div>
+</div></fieldset>
+</div>
+<details class="team-advanced"><summary>{{ icon('sliders-horizontal') }}Advanced</summary>
+<div class="form-grid"><label class="wide">Extra access limit<select name="permission_preset" data-searchable="false">{% for preset in presets %}<option value="{{ preset }}" {{ 'selected' if preset=='ROLE_DEFAULT' }}>{{ preset_labels.get(preset,preset) }}</option>{% endfor %}</select><small class="team-hint">Most accounts don't need this. Use Permissions to change individual access.</small></label></div>
+</details>
+{% endmacro %}
+
+<div class="page-head"><div><p class="eyebrow">TEAM ACCESS</p><h1>Users &amp; Permissions</h1><p>Add your team, choose their role and locations, and control what they can do.</p></div><button type="button" class="app-button app-button--primary" data-team-action="add">{{ icon('user-plus') }}Add team member</button></div>
+
+<form class="panel filter-bar"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Name, email, username or mobile" aria-label="Search team members"><select name="role" aria-label="Filter by role"><option value="">All roles</option>{% for role,label in roles.items() %}<option value="{{ role }}" {{ 'selected' if request.args.get('role')==role }}>{{ label }}</option>{% endfor %}</select><select name="status" aria-label="Filter by status"><option value="">All statuses</option><option value="active" {{ 'selected' if request.args.get('status')=='active' }}>Active</option><option value="inactive" {{ 'selected' if request.args.get('status')=='inactive' }}>Inactive</option></select><button>Search</button><a href="{{ url_for('users_page') }}">Clear</a></form>
+
+<section class="panel table-panel team-panel"><table><thead><tr><th>Team member</th><th>Role</th><th>Locations</th><th>Last sign-in</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+{% for user in result.rows %}
+{% set is_self = user.id==current_user.id %}
+{% set can_edit = is_owner or user.role!='OWNER' %}
+{% set granted = grants.get(user.id,()) %}
+{% set names = branches|selectattr('id','in',granted)|map(attribute='name')|list %}
+{% set member = {
+  'name':user.display_name,'email':user.email,'username':user.username,'mobile':user.mobile_number or '',
+  'role':user.role,'preset':user.permission_preset,'all':user.all_branches,'branches':granted|list,
+  'self':is_self,'active':user.is_active,
+  'editUrl':url_for('edit_user',user_id=user.id),
+  'passwordUrl':url_for('reset_password',user_id=user.id),
+  'toggleUrl':url_for('toggle_user',user_id=user.id)} %}
+<tr data-member='{{ member|tojson }}' class="{{ '' if user.is_active else 'is-inactive' }}">
+<td class="team-member-cell"><div class="team-member"><span class="avatar" aria-hidden="true">{{ ((user.display_name or 'U').split()|map('first')|join)[:2]|upper }}</span><div><strong>{{ user.display_name }}</strong>{% if is_self %} <span class="team-tag">You</span>{% endif %}<small>{{ user.email }}</small>{% if user.username or user.mobile_number %}<small>{{ [user.username,user.mobile_number]|select|join(' · ') }}</small>{% endif %}</div></div></td>
+<td data-label="Role">{{ roles.get(user.role,user.role) }}{% if user.permission_overrides and user.role!='OWNER' %}<small>Custom permissions</small>{% endif %}{% if user.permission_preset!='ROLE_DEFAULT' %}<small>Limit: {{ preset_labels.get(user.permission_preset,user.permission_preset) }}</small>{% endif %}</td>
+<td data-label="Locations">{% if user.role in admin_roles or user.all_branches %}All locations{% elif names %}<span title="{{ names|join(', ') }}">{{ names[:2]|join(', ') }}{% if names|length>2 %} +{{ names|length-2 }} more{% endif %}</span>{% else %}<span class="team-warning">No location</span>{% endif %}</td>
+<td data-label="Last sign-in">{% if user.last_login_at_utc %}{{ user.last_login_at_utc.strftime('%d-%m-%Y') }}<small>{{ user.last_login_at_utc.strftime('%H:%M') }} UTC</small>{% else %}Never{% endif %}</td>
+<td data-label="Status"><span class="status {{ 'team-status--active' if user.is_active else 'team-status--inactive' }}">{{ 'Active' if user.is_active else 'Inactive' }}</span></td>
+<td class="team-actions-cell"><div class="team-actions">
+{% if can_edit %}<button type="button" class="app-button app-button--secondary" data-team-action="edit" aria-label="Edit {{ user.display_name }}">Edit</button><a class="app-button app-button--secondary" href="{{ url_for('user_permissions',user_id=user.id) }}" aria-label="Permissions for {{ user.display_name }}">Permissions</a>{% endif %}
+{% if not is_self %}<button type="button" class="app-button app-button--secondary" data-team-action="menu" popovertarget="team-menu" aria-label="More actions for {{ user.display_name }}">More{{ icon('chevron-down') }}</button>{% endif %}
+</div></td></tr>
+{% else %}<tr><td colspan="6" class="empty">{% if request.args.get('q') or request.args.get('role') or request.args.get('status') %}No team members match these filters.{% else %}No team members yet.{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% include '_pagination.html' %}</section>
+
+<div id="team-menu" class="team-menu" popover>
+<button type="button" class="team-menu-item" data-team-action="password">{{ icon('lock') }}Reset password</button>
+<button type="button" class="team-menu-item" data-team-action="toggle">{{ icon('user-round') }}<span id="team-menu-toggle">Deactivate</span></button>
+</div>
+
+<dialog id="team-add" class="dialog-form team-dialog" aria-labelledby="team-add-title">
+<div class="panel-head"><h2 id="team-add-title">Add team member</h2><button type="button" class="dialog-close" data-close-dialog="team-add" aria-label="Close">{{ icon('x') }}</button></div>
+<form method="post" action="{{ url_for('create_user') }}" data-team-form autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3>1. Details</h3>
+<div class="form-grid"><label>Full name<input name="display_name" maxlength="160" pattern=".*\S.*" title="Enter a name" required autofocus></label><label>Mobile number (optional)<input name="mobile_number" type="tel" maxlength="40"></label></div>
+<h3>2. Sign-in</h3>
+<div class="form-grid"><label>Username<input name="username" maxlength="80" pattern=".*\S.*" title="Enter a username" autocapitalize="none" spellcheck="false" required></label><label>Email<input name="email" type="email" maxlength="254" required></label>
+<label class="wide">Temporary password<input name="password" type="password" minlength="12" autocomplete="new-password" aria-describedby="team-add-password-hint" required></label></div>
+<div class="team-password-help"><small id="team-add-password-hint" class="team-hint">At least 12 characters, with an uppercase letter, a lowercase letter and a number.</small><button type="button" class="app-button app-button--secondary" data-team-action="generate">Generate</button></div>
+<h3>3. Role and locations</h3>
+{{ access_fields('add') }}
+<p class="checkout-error" data-form-error role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="team-add">Cancel</button><button type="submit" class="app-button app-button--primary">Add team member</button></div>
+</form></dialog>
+
+<dialog id="team-edit" class="dialog-form team-dialog" aria-labelledby="team-edit-title">
+<div class="panel-head"><h2 id="team-edit-title">Edit team member</h2><button type="button" class="dialog-close" data-close-dialog="team-edit" aria-label="Close">{{ icon('x') }}</button></div>
+<form method="post" data-team-form autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<p class="team-identity">{{ icon('user-round') }}<span>Signs in with <b data-member-login></b></span></p>
+<h3>Details</h3>
+<div class="form-grid"><label>Full name<input name="display_name" maxlength="160" pattern=".*\S.*" title="Enter a name" required autofocus></label><label>Mobile number (optional)<input name="mobile_number" type="tel" maxlength="40"></label></div>
+<h3>Role and locations</h3>
+<p class="team-hint" data-self-note hidden>You can't change your own role or access limit.</p>
+{{ access_fields('edit') }}
+<p class="checkout-error" data-form-error role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="team-edit">Cancel</button><button type="submit" class="app-button app-button--primary">Save changes</button></div>
+</form></dialog>
+
+<dialog id="team-password" class="dialog-form" aria-labelledby="team-password-title">
+<div class="panel-head"><h2 id="team-password-title">Reset password</h2><button type="button" class="dialog-close" data-close-dialog="team-password" aria-label="Close">{{ icon('x') }}</button></div>
+<form method="post" data-team-form autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<p>Set a temporary password for <b data-member-name></b>. They will be signed out and must use it next time, so share it with them before they need to sign in.</p>
+<div class="form-grid"><label>New temporary password<input name="password" type="password" minlength="12" autocomplete="new-password" aria-describedby="team-reset-password-hint" required autofocus></label></div>
+<div class="team-password-help"><small id="team-reset-password-hint" class="team-hint">At least 12 characters, with an uppercase letter, a lowercase letter and a number.</small><button type="button" class="app-button app-button--secondary" data-team-action="generate">Generate</button></div>
+<p class="checkout-error" data-form-error role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="team-password">Cancel</button><button type="submit" class="app-button app-button--primary">Reset password</button></div>
+</form></dialog>
+
+<dialog id="team-toggle" class="dialog-form" aria-labelledby="team-toggle-title">
+<div class="panel-head"><h2 id="team-toggle-title">Deactivate account?</h2><button type="button" class="dialog-close" data-close-dialog="team-toggle" aria-label="Close">{{ icon('x') }}</button></div>
+<form method="post" data-team-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<p><b data-member-name></b> <span data-toggle-text></span></p>
+<p class="checkout-error" data-form-error role="alert"></p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="team-toggle" autofocus>Cancel</button><button type="submit" class="app-button app-button--danger" data-toggle-submit>Deactivate</button></div>
+</form></dialog>
+{% endblock %}{% block scripts %}<script>
+(function(){
+'use strict';
+// Live search replaces the list and popups and runs this script again, so
+// everything is handled from the document and set up only once.
+if(window.kaanixTeamReady)return;
+window.kaanixTeamReady=true;
+const $=id=>document.getElementById(id);
+let menuMember=null,menuButton=null;
+
+function setText(root,selector,text){root.querySelectorAll(selector).forEach(node=>{node.textContent=text})}
+function setError(form,message){
+  const box=form.querySelector('[data-form-error]');box.textContent=message||'';
+  if(message)box.scrollIntoView({block:'center'});
+}
+
+/* ---- Role and locations ---- */
+function syncAccess(form){
+  const role=form.elements.role;if(!role)return;
+  const option=role.selectedOptions[0],admin=['OWNER','ADMIN'].includes(role.value);
+  form.querySelector('[data-role-hint]').textContent=(option&&option.dataset.hint)||'';
+  form.querySelector('[data-admin-note]').hidden=!admin;
+  form.querySelector('[data-location-fields]').hidden=admin;
+  form.querySelector('[data-branch-list]').hidden=form.elements.all_branches.checked;
+}
+function locationMissing(form){
+  const role=form.elements.role;
+  if(!role||['OWNER','ADMIN'].includes(role.value)||form.elements.all_branches.checked)return false;
+  return !form.querySelector('input[name="branch_id"]:checked');
+}
+
+/* ---- Passwords ---- */
+function passwordProblem(value){
+  if(value.length<12)return 'Use at least 12 characters.';
+  if(!/\p{Lu}/u.test(value)||!/\p{Ll}/u.test(value)||!/\p{Nd}/u.test(value))return 'Include an uppercase letter, a lowercase letter and a number.';
+  return '';
+}
+function generatePassword(){
+  // Leaves out characters that are easy to confuse, such as 0/O and 1/l
+  const sets=['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnopqrstuvwxyz','23456789'],all=sets.join('');
+  const pick=text=>{const limit=256-256%text.length,byte=new Uint8Array(1);do{crypto.getRandomValues(byte)}while(byte[0]>=limit);return text[byte[0]%text.length]};
+  let value='';
+  do{value=Array.from({length:14},()=>pick(all)).join('')}while(passwordProblem(value));
+  return value;
+}
+function hidePassword(input){
+  const toggle=input.parentNode.querySelector('.password-toggle');
+  if(input.type==='text'&&toggle)toggle.click();
+}
+
+/* ---- Popups ---- */
+function openAdd(){syncAccess($('team-add').querySelector('form'));$('team-add').showModal()}
+function openEdit(member){
+  const dialog=$('team-edit'),form=dialog.querySelector('form'),fields=form.elements;
+  form.reset();setError(form);form.action=member.editUrl;
+  setText(dialog,'[data-member-login]',[member.email,member.username].filter(Boolean).join(' or '));
+  fields.display_name.value=member.name;fields.mobile_number.value=member.mobile;
+  fields.role.value=member.role;fields.permission_preset.value=member.preset;
+  // Disabled fields are not sent, so the saved values stay unchanged
+  fields.role.disabled=fields.permission_preset.disabled=member.self;
+  form.querySelector('[data-self-note]').hidden=!member.self;
+  fields.all_branches.checked=member.all;
+  form.querySelectorAll('input[name="branch_id"]').forEach(box=>{box.checked=member.branches.includes(Number(box.value))});
+  form.querySelector('.team-advanced').open=member.preset!=='ROLE_DEFAULT';
+  syncAccess(form);dialog.showModal();
+}
+function openPassword(member){
+  const dialog=$('team-password'),form=dialog.querySelector('form');
+  form.reset();setError(form);hidePassword(form.elements.password);form.action=member.passwordUrl;
+  setText(dialog,'[data-member-name]',member.name);dialog.showModal();
+}
+function openToggle(member){
+  const dialog=$('team-toggle'),form=dialog.querySelector('form'),button=dialog.querySelector('[data-toggle-submit]');
+  setError(form);form.action=member.toggleUrl;
+  setText(dialog,'[data-member-name]',member.name);
+  $('team-toggle-title').textContent=member.active?'Deactivate account?':'Reactivate account?';
+  setText(dialog,'[data-toggle-text]',member.active?'will be signed out and won’t be able to sign in. Their past records are kept, and you can reactivate the account at any time.':'will be able to sign in again with the same role and locations.');
+  button.textContent=member.active?'Deactivate':'Reactivate';
+  button.classList.toggle('app-button--danger',member.active);button.classList.toggle('app-button--primary',!member.active);
+  dialog.showModal();
+}
+
+/* ---- "More" menu: opened by the browser, placed beside its button ---- */
+function placeMenu(button){
+  const menu=$('team-menu'),box=button.getBoundingClientRect(),width=200,below=innerHeight-box.bottom>130;
+  menu.style.width=width+'px';
+  menu.style.left=Math.max(8,Math.min(box.right-width,innerWidth-width-8))+'px';
+  menu.style.top=below?box.bottom+6+'px':'auto';
+  menu.style.bottom=below?'auto':innerHeight-box.top+6+'px';
+}
+function closeMenu(){const menu=$('team-menu');if(menu&&menu.matches(':popover-open'))menu.hidePopover()}
+addEventListener('resize',closeMenu);
+addEventListener('scroll',event=>{if(!event.target.closest||!event.target.closest('#team-menu'))closeMenu()},true);
+
+document.addEventListener('click',event=>{
+  const target=event.target.closest('[data-team-action]');if(!target)return;
+  const action=target.dataset.teamAction,row=target.closest('tr'),member=row&&JSON.parse(row.dataset.member);
+  if(action==='add')openAdd();
+  else if(action==='edit')openEdit(member);
+  else if(action==='menu'){
+    menuMember=member;menuButton=target;
+    $('team-menu-toggle').textContent=member.active?'Deactivate':'Reactivate';placeMenu(target);
+  }
+  else if(action==='password'||action==='toggle'){
+    closeMenu();menuButton.focus(); // focus returns here when the popup closes
+    (action==='password'?openPassword:openToggle)(menuMember);
+  }
+  else if(action==='generate'){
+    const input=target.closest('form').elements.password,toggle=input.parentNode.querySelector('.password-toggle');
+    input.value=generatePassword();setError(target.closest('form'));
+    if(input.type==='password'&&toggle)toggle.click(); // show it so it can be shared
+    input.focus();input.select();
+  }
+});
+document.addEventListener('change',event=>{
+  const form=event.target.closest('[data-team-form]');
+  if(form){syncAccess(form);setError(form)}
+});
+
+/* ---- Saving: errors stay in the popup, so nothing typed is lost ---- */
+async function errorMessage(response){
+  const body=await response.text();let message='';
+  if([400,409].includes(response.status)){
+    try{message=JSON.parse(body).detail||''}
+    catch(error){const line=new DOMParser().parseFromString(body,'text/html').querySelector('p');message=line?line.textContent.trim():''}
+  }
+  if(/csrf/i.test(message))return 'Your session has expired. Refresh the page and sign in again.';
+  if(message)return message;
+  if(response.status===403)return 'You do not have permission to make this change.';
+  if(response.status===404)return 'This account no longer exists. Refresh the page.';
+  return 'Could not save. Refresh the page and try again.';
+}
+document.addEventListener('submit',async event=>{
+  const form=event.target.closest('[data-team-form]');if(!form)return;
+  event.preventDefault();
+  const button=form.querySelector('[type="submit"]');if(button.disabled)return;
+  const problem=(form.elements.password&&passwordProblem(form.elements.password.value))||(locationMissing(form)?'Choose at least one location, or select All locations.':'');
+  if(problem){setError(form,problem);return}
+  setError(form);button.disabled=true;
+  try{
+    const response=await fetch(form.action,{method:'POST',body:new FormData(form),redirect:'manual',credentials:'same-origin'});
+    // The server redirects after saving. Reloading keeps the current page and filters.
+    if(response.type==='opaqueredirect'){
+      if(form.closest('#team-add'))location.href=form.getAttribute('action');else location.reload();
+      return; // the button stays disabled until the page reloads
+    }
+    setError(form,await errorMessage(response));
+  }catch(error){setError(form,'Could not reach the server. Check your connection and try again.')}
+  button.disabled=false;
+});
+})();
+</script>{% endblock %}

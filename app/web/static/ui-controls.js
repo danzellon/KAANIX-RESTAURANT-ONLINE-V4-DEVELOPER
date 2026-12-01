@@ -19,6 +19,7 @@
     search.addEventListener('keydown',function(event){if(event.key==='ArrowDown'){event.preventDefault();select.focus()}else if(event.key==='Escape'&&search.value){event.stopPropagation();search.value='';filter()}});
   }
   function eligible(select){
+    if(select.dataset.searchable==='false')return false;
     if(select.matches('[data-searchable]'))return true;
     var key=(select.name||select.id||'').toLowerCase();
     if(select.closest('.filter-bar,.analytics-filters'))return false;

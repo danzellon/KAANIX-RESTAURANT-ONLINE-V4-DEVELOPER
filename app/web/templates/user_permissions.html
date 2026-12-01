@@ -1,6 +1,84 @@
-{% extends 'base.html' %}{% block title %}Customize Permissions · KAANIX{% endblock %}{% block content %}
-<div class="page-head"><div><p class="eyebrow">TEAM ACCESS</p><h1>Customize Permissions</h1><p>{{ user.display_name }} · {{ role_label }}. Default inherits the role permission.</p></div><a class="app-button app-button--secondary" href="{{ url_for('users_page') }}">Back to Users</a></div>
-{% if user.permission_overrides %}<div class="flash warning">This account has {{ user.permission_overrides|length }} customized permissions.</div>{% endif %}
-<form method="post" class="permission-editor"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% for group,permissions in groups %}<section class="panel permission-group"><h2>{{ group }}</h2><div class="permission-list">{% for key,label in permissions %}<div class="permission-row"><div><strong>{{ label }}</strong><small>{{ key }} · Role default: {{ 'Allow' if key in defaults else 'Deny' }}</small></div><fieldset aria-label="{{ label }}"><label><input type="radio" name="{{ key }}" value="DEFAULT" {{ 'checked' if not user.permission_overrides.get(key) }}> Default</label><label><input type="radio" name="{{ key }}" value="ALLOW" {{ 'checked' if user.permission_overrides.get(key)=='ALLOW' }}> Allow</label><label><input type="radio" name="{{ key }}" value="DENY" {{ 'checked' if user.permission_overrides.get(key)=='DENY' }}> Deny</label></fieldset></div>{% endfor %}</div></section>{% endfor %}<div class="sticky-actions"><button class="primary">Save permissions</button></div></form>
-<form method="post" action="{{ url_for('reset_user_permissions',user_id=user.id) }}" onsubmit="return confirm('Return this account to role defaults?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="app-button app-button--danger">Restore all role defaults</button></form>
-{% endblock %}
+{% extends 'base.html' %}{% block title %}Permissions · KAANIX{% endblock %}{% block content %}
+{% set locked = user.role=='OWNER' %}
+{% set overrides = user.permission_overrides or {} %}
+<div class="page-head"><div><p class="eyebrow">TEAM ACCESS</p><h1>Permissions for {{ user.display_name }}</h1><p>{{ role_label }} · {% if locked %}Owners always have full access, so these settings can't be changed.{% else %}“Default” follows the role. Choose Allow or Deny to change it for this person only.{% endif %}</p></div><div class="page-actions">{% if overrides %}<button type="button" class="app-button app-button--danger" onclick="document.getElementById('restore-dialog').showModal()">Restore defaults</button>{% endif %}<a class="app-button app-button--secondary" href="{{ url_for('users_page') }}">Back to Users</a></div></div>
+
+<div class="panel permission-toolbar">
+<label class="delivery-search">{{ icon('search') }}<input id="permission-search" type="search" autocomplete="off" placeholder="Search permissions" aria-label="Search permissions"></label>
+{% if not locked %}<label class="check"><input id="permission-custom" type="checkbox"> Customized only</label>{% endif %}
+<button type="button" id="permission-expand" class="app-button app-button--secondary">Expand all</button>
+</div>
+
+<form method="post" id="permission-form" class="permission-editor" autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% for group,permissions in groups %}<details class="panel permission-group"><summary><h2>{{ group }}</h2><span class="permission-summary" data-summary></span>{{ icon('chevron-down') }}</summary><div class="permission-list">
+{% for key,label in permissions %}{% set value = 'DEFAULT' if locked else overrides.get(key) or 'DEFAULT' %}<div class="permission-row" data-default="{{ 'ALLOW' if locked or key in defaults else 'DENY' }}" data-search="{{ (group ~ ' ' ~ label ~ ' ' ~ key)|lower }}"><div><strong>{{ label }}</strong><small data-result>{{ 'Allowed' if locked or key in defaults else 'Not allowed' }}</small></div>
+{% if not locked %}<fieldset class="permission-choice" aria-label="{{ label }}">{% for option,text in [('DEFAULT','Default'),('ALLOW','Allow'),('DENY','Deny')] %}<label class="permission-option permission-option--{{ option|lower }}"><input type="radio" name="{{ key }}" value="{{ option }}" {{ 'checked' if value==option }}><span>{{ text }}</span></label>{% endfor %}</fieldset>{% endif %}</div>{% endfor %}
+</div></details>{% endfor %}
+<p id="permission-empty" class="panel empty" hidden>No permissions match.</p>
+{% if not locked %}<div class="permission-save"><span id="permission-status" role="status">No changes</span><button type="reset" id="permission-discard" class="app-button app-button--secondary" disabled>Discard</button><button type="submit" id="permission-submit" class="app-button app-button--primary" disabled>Save permissions</button></div>{% endif %}
+</form>
+
+{% if overrides %}<dialog id="restore-dialog" class="dialog-form" aria-labelledby="restore-title">
+<div class="panel-head"><h2 id="restore-title">Restore role defaults?</h2><button type="button" class="dialog-close" data-close-dialog="restore-dialog" aria-label="Close">{{ icon('x') }}</button></div>
+<form method="post" action="{{ url_for('reset_user_permissions',user_id=user.id) }}" data-restore-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<p>This removes every custom permission for <b>{{ user.display_name }}</b>. They will have the standard {{ role_label }} permissions.</p>
+<div class="dialog-actions"><button type="button" class="app-button app-button--secondary" data-close-dialog="restore-dialog" autofocus>Cancel</button><button type="submit" class="app-button app-button--danger">Restore defaults</button></div>
+</form></dialog>{% endif %}
+{% endblock %}{% block scripts %}<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const form=$('permission-form'),groups=[...form.querySelectorAll('.permission-group')],rows=[...form.querySelectorAll('.permission-row')];
+const search=$('permission-search'),customOnly=$('permission-custom'),expand=$('permission-expand'),submit=$('permission-submit');
+let leaving=false,dirty=0;
+const choice=row=>{const input=row.querySelector('input:checked');return input?input.value:'DEFAULT'};
+
+function update(){
+  dirty=0;
+  rows.forEach(row=>{
+    const value=choice(row),allowed=(value==='DEFAULT'?row.dataset.default:value)==='ALLOW';
+    row.classList.toggle('is-custom',value!=='DEFAULT');
+    row.dataset.allowed=allowed?'1':'';
+    row.querySelector('[data-result]').textContent=(allowed?'Allowed':'Not allowed')+(value==='DEFAULT'?'':' · Customized');
+    const input=row.querySelector('input:checked');if(input&&!input.defaultChecked)dirty++;
+  });
+  groups.forEach(group=>{
+    const list=[...group.querySelectorAll('.permission-row')],custom=list.filter(row=>row.classList.contains('is-custom')).length;
+    group.querySelector('[data-summary]').textContent=list.filter(row=>row.dataset.allowed).length+' of '+list.length+' allowed'+(custom?' · '+custom+' customized':'');
+  });
+  if(submit){
+    submit.disabled=$('permission-discard').disabled=!dirty;
+    $('permission-status').textContent=dirty?dirty+' unsaved change'+(dirty===1?'':'s'):'No changes';
+  }
+}
+function filter(){
+  const query=search.value.trim().toLowerCase(),custom=!!customOnly&&customOnly.checked;let visible=0;
+  groups.forEach(group=>{
+    let shown=0;
+    group.querySelectorAll('.permission-row').forEach(row=>{
+      row.hidden=!(row.dataset.search.includes(query)&&(!custom||row.classList.contains('is-custom')));
+      if(!row.hidden)shown++;
+    });
+    group.hidden=!shown;visible+=shown;
+    if(shown&&(query||custom))group.open=true;
+  });
+  $('permission-empty').hidden=!!visible;
+  labelExpand();
+}
+function labelExpand(){expand.textContent=groups.every(group=>group.hidden||group.open)?'Collapse all':'Expand all'}
+
+search.addEventListener('input',filter);
+if(customOnly)customOnly.addEventListener('change',filter);
+expand.addEventListener('click',()=>{const open=expand.textContent==='Expand all';groups.forEach(group=>{if(!group.hidden)group.open=open});labelExpand()});
+groups.forEach(group=>group.addEventListener('toggle',labelExpand));
+form.addEventListener('change',update);
+form.addEventListener('reset',()=>setTimeout(()=>{update();filter()},0));
+form.addEventListener('submit',()=>{leaving=true});
+document.querySelectorAll('[data-restore-form]').forEach(node=>node.addEventListener('submit',()=>{leaving=true}));
+addEventListener('beforeunload',event=>{if(dirty&&!leaving)event.preventDefault()});
+
+update();
+groups.forEach((group,index)=>{group.open=index===0||!!group.querySelector('.is-custom')});
+labelExpand();
+})();
+</script>{% endblock %}

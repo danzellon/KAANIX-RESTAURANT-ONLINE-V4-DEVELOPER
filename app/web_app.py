@@ -16,6 +16,7 @@ import click
 from markupsafe import Markup, escape
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session as browser_session, url_for
 from sqlalchemy import Numeric, and_, cast, func, inspect, or_, select, text
+from sqlalchemy.exc import IntegrityError
 
 from .database import create_database_engine, session_factory
 from .models import (Branch, CloudLoginAttempt, CloudPaymentAllocation, CloudPosSession, CloudTerminal, CloudUser, CloudUserBranch, Company, CompanySettings, CustomerLedgerEntry, Device,
@@ -827,12 +828,14 @@ def create_web_app(engine=None, environment=None, session_secret=None):
             username=request.form.get("username", "").strip().lower(), display_name=request.form.get("display_name", "").strip(),
             mobile_number=request.form.get("mobile_number", "").strip()[:40], password_hash=passwords.hash(password), role=role,
             all_branches=all_branches,permission_preset=request.form.get("permission_preset","ROLE_DEFAULT") if request.form.get("permission_preset") in PRESETS else "ROLE_DEFAULT")
-        db().add(user); db().flush()
+        db().add(user)
+        try:db().flush()
+        except IntegrityError:db().rollback();abort(409,"That username or email is already in use")
         if not all_branches:
             allowed = set(db().scalars(select(Branch.id).where(Branch.company_id == g.web_user.company_id)).all())
             for raw in request.form.getlist("branch_id"):
                 if int(raw) in allowed: db().add(CloudUserBranch(user_id=user.id, branch_id=int(raw)))
-        app.extensions["kaanix_admin_audit"]("USER_CREATED","USERS","USER",user.id,{"role":role,"preset":user.permission_preset});db().commit(); flash("Cloud user created.", "success")
+        app.extensions["kaanix_admin_audit"]("USER_CREATED","USERS","USER",user.id,{"role":role,"preset":user.permission_preset});db().commit(); flash("Team member added.", "success")
         return redirect(url_for("users_page"))
 
     @app.post("/users/<int:user_id>/toggle")
@@ -841,7 +844,7 @@ def create_web_app(engine=None, environment=None, session_secret=None):
         user = db().scalar(select(CloudUser).where(CloudUser.id == user_id, CloudUser.company_id == g.web_user.company_id))
         if not user or user.id == g.web_user.id: abort(400)
         if user.role=="OWNER" and user.is_active and (db().scalar(select(func.count()).select_from(CloudUser).where(CloudUser.company_id==g.web_user.company_id,CloudUser.role=="OWNER",CloudUser.is_active.is_(True))) or 0)<=1:abort(409,"The last active OWNER cannot be deactivated")
-        user.is_active = not user.is_active;app.extensions["kaanix_admin_audit"]("USER_REACTIVATED" if user.is_active else "USER_DEACTIVATED","USERS","USER",user.id,{"role":user.role});db().commit()
+        user.is_active = not user.is_active;app.extensions["kaanix_admin_audit"]("USER_REACTIVATED" if user.is_active else "USER_DEACTIVATED","USERS","USER",user.id,{"role":user.role});db().commit();flash("Account reactivated." if user.is_active else "Account deactivated.","success")
         return redirect(url_for("users_page"))
 
     @app.post("/users/<int:user_id>/reset-password")
@@ -851,7 +854,7 @@ def create_web_app(engine=None, environment=None, session_secret=None):
         password = request.form.get("password", "")
         if not user: abort(404)
         if not _valid_password(password): abort(400, "Password must be 12+ characters with upper, lower and number")
-        user.password_hash = passwords.hash(password); user.password_changed_at_utc = now_utc();app.extensions["kaanix_admin_audit"]("PASSWORD_RESET","SECURITY","USER",user.id,{});db().commit()
+        user.password_hash = passwords.hash(password); user.password_changed_at_utc = now_utc();app.extensions["kaanix_admin_audit"]("PASSWORD_RESET","SECURITY","USER",user.id,{});db().commit();flash("Password reset.","success")
         return redirect(url_for("users_page"))
 
     @app.post("/users/<int:user_id>/edit")
@@ -871,7 +874,7 @@ def create_web_app(engine=None, environment=None, session_secret=None):
             requested={int(x) for x in request.form.getlist("branch_id") if x.isdigit()}
             if not requested.issubset(allowed):abort(403)
             for branch_id in requested:db().add(CloudUserBranch(user_id=user.id,branch_id=branch_id))
-        app.extensions["kaanix_admin_audit"]("USER_CHANGED","USERS","USER",user.id,{"old":old,"new":{"role":role,"preset":preset,"all_branches":user.all_branches,"has_mobile":bool(user.mobile_number)}});db().commit();return redirect(url_for("users_page"))
+        app.extensions["kaanix_admin_audit"]("USER_CHANGED","USERS","USER",user.id,{"old":old,"new":{"role":role,"preset":preset,"all_branches":user.all_branches,"has_mobile":bool(user.mobile_number)}});db().commit();flash("Changes saved.","success");return redirect(url_for("users_page"))
 
     @app.route("/users/<int:user_id>/permissions",methods=["GET","POST"])
     @admin_required
